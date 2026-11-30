@@ -101,8 +101,9 @@ func NewServer(log logr.Logger, idx *Index, reader client.Reader, addr string) *
 
 	return &Server{
 		srv: &http.Server{
-			Addr:    addr,
-			Handler: accessLogger(log.WithName("access"), mux),
+			Addr:              addr,
+			Handler:           accessLogger(log.WithName("access"), mux),
+			ReadHeaderTimeout: 10 * time.Second,
 		},
 		log:   log,
 		ready: make(chan struct{}),

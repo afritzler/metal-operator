@@ -47,8 +47,9 @@ func (v *Visualizer) StartAndServe() error {
 	http.HandleFunc("/api/servers", v.handleGetServers())
 
 	srv := &http.Server{
-		Addr:    v.Address,
-		Handler: nil,
+		Addr:              v.Address,
+		Handler:           nil,
+		ReadHeaderTimeout: 10 * time.Second,
 	}
 
 	stopChan := make(chan os.Signal, 1)

@@ -11,7 +11,7 @@ import (
 // LoadTemplate loads the DNS record template from a mounted file
 func LoadTemplate(templatePath string) (string, error) {
 	// Try to read from the mounted file
-	templateText, err := os.ReadFile(templatePath)
+	templateText, err := os.ReadFile(templatePath) // #nosec G304 -- Administrator selects this configuration file explicitly.
 	if err != nil {
 		return "", fmt.Errorf("failed to read DNS record template file: %w", err)
 	}

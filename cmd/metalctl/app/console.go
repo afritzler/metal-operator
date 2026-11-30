@@ -78,7 +78,7 @@ func openConsoleStream(ctx context.Context, k8sClient client.Client, serverName 
 
 	var hostKeyCallback ssh.HostKeyCallback
 	if skipHostKeyValidation {
-		hostKeyCallback = ssh.InsecureIgnoreHostKey()
+		hostKeyCallback = ssh.InsecureIgnoreHostKey() // #nosec G106 -- Explicitly requested by --skip-host-key-validation.
 	} else {
 		expandedPath, err := expandPath(knownHostsFile)
 		if err != nil {

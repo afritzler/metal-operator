@@ -157,7 +157,7 @@ func httpBasedGetBMCSettingAttribute(c schemas.Client, attributes map[string]str
 			continue
 		}
 		respRawBody, err := io.ReadAll(resp.Body)
-		resp.Body.Close() // nolint: errcheck
+		_ = resp.Body.Close()
 		if err != nil {
 			errs = append(errs, fmt.Errorf("failed to read response body for url %s: %w", parts[1], err))
 			continue
@@ -241,7 +241,7 @@ func httpBasedUpdateBMCAttributes(c schemas.Client, attrs schemas.SettingsAttrib
 				errs = append(errs, fmt.Errorf("failed to POST attribute %s to URL %s: %w", attr, url, err))
 				continue
 			}
-			resp.Body.Close() // nolint: errcheck
+			_ = resp.Body.Close()
 			if !slices.Contains(okCodes, resp.StatusCode) {
 				errs = append(errs, fmt.Errorf("failed to POST attribute %s: received status code %d", attr, resp.StatusCode))
 				continue
@@ -264,7 +264,7 @@ func httpBasedUpdateBMCAttributes(c schemas.Client, attrs schemas.SettingsAttrib
 				continue
 			}
 			_, _ = io.Copy(io.Discard, getResp.Body)
-			getResp.Body.Close() // nolint: errcheck
+			_ = getResp.Body.Close()
 			if getResp.StatusCode < http.StatusOK || getResp.StatusCode >= http.StatusMultipleChoices {
 				errs = append(errs, fmt.Errorf("failed to GET ETag for PATCH %s: status %d", url, getResp.StatusCode))
 				continue
@@ -277,7 +277,7 @@ func httpBasedUpdateBMCAttributes(c schemas.Client, attrs schemas.SettingsAttrib
 				errs = append(errs, fmt.Errorf("failed to PATCH attribute %s to URL %s: %w", attr, url, err))
 				continue
 			}
-			resp.Body.Close() // nolint: errcheck
+			_ = resp.Body.Close()
 			if !slices.Contains(okCodes, resp.StatusCode) {
 				errs = append(errs, fmt.Errorf("failed to PATCH attribute %s: received status code %d", attr, resp.StatusCode))
 				continue
@@ -290,7 +290,7 @@ func httpBasedUpdateBMCAttributes(c schemas.Client, attrs schemas.SettingsAttrib
 			// iLO 6 v1.76 and iLO 7 (Gen12).
 			if getResp, err := c.Get(url); err == nil {
 				_, _ = io.Copy(io.Discard, getResp.Body)
-				getResp.Body.Close() // nolint: errcheck
+				_ = getResp.Body.Close()
 				if getETag := getResp.Header.Get("ETag"); getETag != "" {
 					appliedETag = getETag
 				}
@@ -496,7 +496,7 @@ func httpFetchETags(c schemas.Client, uris []string) (map[string]string, error) 
 			continue
 		}
 		_, _ = io.Copy(io.Discard, resp.Body)
-		resp.Body.Close() // nolint: errcheck
+		_ = resp.Body.Close()
 		if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
 			errs = append(errs, fmt.Errorf("FetchETags GET %s: unexpected status %d", uri, resp.StatusCode))
 			continue

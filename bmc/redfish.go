@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"math"
 	"math/big"
 	"net/http"
 	"net/url"
@@ -41,6 +42,14 @@ const (
 	// DefaultPowerPollingTimeout is the default timeout for polling power state.
 	DefaultPowerPollingTimeout = 5 * time.Minute
 )
+
+func clampInt32(value int) int32 {
+	return int32(min(max(value, math.MinInt32), math.MaxInt32))
+}
+
+func clampUintToInt64(value uint) int64 {
+	return int64(min(uint64(value), uint64(math.MaxInt64)))
+}
 
 // Options contain the options for the BMC redfish client.
 type Options struct {
@@ -456,9 +465,9 @@ func (r *RedfishBaseBMC) GetProcessors(ctx context.Context, systemURI string) ([
 			InstructionSet: string(p.InstructionSet),
 			Manufacturer:   p.Manufacturer,
 			Model:          p.Model,
-			MaxSpeedMHz:    int32(gofish.Deref(p.MaxSpeedMHz)),
-			TotalCores:     int32(gofish.Deref(p.TotalCores)),
-			TotalThreads:   int32(gofish.Deref(p.TotalThreads)),
+			MaxSpeedMHz:    clampInt32(gofish.Deref(p.MaxSpeedMHz)),
+			TotalCores:     clampInt32(gofish.Deref(p.TotalCores)),
+			TotalThreads:   clampInt32(gofish.Deref(p.TotalThreads)),
 		})
 	}
 	return processors, nil
@@ -873,7 +882,7 @@ func (r *RedfishBaseBMC) GetStorages(ctx context.Context, systemURI string) ([]S
 			for _, d := range s.Devices {
 				storage.Drives = append(storage.Drives, Drive{
 					Name:      d.Name,
-					SizeBytes: int64(gofish.Deref(d.CapacityBytes)),
+					SizeBytes: clampUintToInt64(gofish.Deref(d.CapacityBytes)),
 					Vendor:    d.Manufacturer,
 					Model:     d.Model,
 					State:     d.Status.State,

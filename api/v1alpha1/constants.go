@@ -50,7 +50,7 @@ const (
 
 	// OperationAnnotationRotateCredentials indicates that a resource's credentials should be rotated
 	// when set on it.
-	OperationAnnotationRotateCredentials = "rotate-credentials"
+	OperationAnnotationRotateCredentials = "rotate-credentials" // #nosec G101 -- Annotation name, not a credential.
 
 	// WatchFilterLabel selects the operator instance that owns a resource. An
 	// instance started with --watch-filter=<value> only watches and reconciles
@@ -88,7 +88,7 @@ const (
 
 // SecretTypeUserData is the Secret type required for Secrets referenced by
 // ServerClaim.Spec.UserDataRef.
-const SecretTypeUserData v1.SecretType = "metal.ironcore.dev/user-data"
+const SecretTypeUserData v1.SecretType = "metal.ironcore.dev/user-data" // #nosec G101 -- Secret type, not a credential.
 
 const (
 	// GracefulRestartServerPower indicates to gracefully restart the baremetal server power.

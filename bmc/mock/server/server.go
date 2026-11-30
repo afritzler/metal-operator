@@ -1941,8 +1941,9 @@ func (s *MockServer) Start(ctx context.Context) error {
 	}
 
 	srv := &http.Server{
-		Addr:    s.addr,
-		Handler: s.handler,
+		Addr:              s.addr,
+		Handler:           s.handler,
+		ReadHeaderTimeout: 10 * time.Second,
 	}
 
 	go func() {

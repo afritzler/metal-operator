@@ -498,7 +498,7 @@ func (r *DellRedfishBMC) dellPatchPayload(c schemas.Client, settingPath string, 
 	if err != nil {
 		return "", fmt.Errorf("failed to get ETag for %v: %w", settingPath, err)
 	}
-	resp.Body.Close() // nolint: errcheck
+	_ = resp.Body.Close()
 	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
 		return "", fmt.Errorf("GET %s returned status %d", settingPath, resp.StatusCode)
 	}
