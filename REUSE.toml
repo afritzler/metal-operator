@@ -30,7 +30,7 @@ path = [
     "api/v1alpha1/zz_generated.deepcopy.go"
 ]
 precedence = "aggregate"
-SPDX-FileCopyrightText = "SAP SE or an SAP affiliate company and IronCore contributors"
+SPDX-FileCopyrightText = "Contributors to the IronCore project"
 SPDX-License-Identifier = "Apache-2.0"
 
 [[annotations]]
@@ -41,7 +41,7 @@ path = [
     "CLAUDE.md"
 ]
 precedence = "aggregate"
-SPDX-FileCopyrightText = "SAP SE or an SAP affiliate company and IronCore contributors"
+SPDX-FileCopyrightText = "Contributors to the IronCore project"
 SPDX-License-Identifier = "CC-BY-4.0"
 
 [[annotations]]
