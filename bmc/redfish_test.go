@@ -7,8 +7,10 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"math"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 
 	"github.com/stmcginnis/gofish"
 	"github.com/stmcginnis/gofish/schemas"
@@ -89,6 +91,20 @@ func managersCollectionJSON(memberLinks []string) []byte {
 	b, _ := json.Marshal(col)
 	return b
 }
+
+var _ = Describe("Numeric conversion helpers", func() {
+	It("clamps values to the destination range", func() {
+		Expect(clampInt32(42)).To(Equal(int32(42)))
+		Expect(clampInt32(math.MaxInt)).To(Equal(int32(math.MaxInt32)))
+		Expect(clampInt32(math.MinInt)).To(Equal(int32(math.MinInt32)))
+		Expect(clampUintToInt64(42)).To(Equal(int64(42)))
+		maxUintExpected := int64(math.MaxUint32)
+		if strconv.IntSize == 64 {
+			maxUintExpected = math.MaxInt64
+		}
+		Expect(clampUintToInt64(math.MaxUint)).To(Equal(maxUintExpected))
+	})
+})
 
 var _ = Describe("RedfishBaseBMC DiscoverManager", func() {
 	ctx := context.Background()

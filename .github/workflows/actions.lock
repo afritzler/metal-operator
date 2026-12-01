@@ -38,6 +38,10 @@ workflows:
         - 'actions/upload-pages-artifact@v5.0.0'
     '.github/workflows/release-drafter.yml':
         - 'release-drafter/release-drafter@v7.11.0'
+    '.github/workflows/sast.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'github/codeql-action@v4.39.5'
+        - 'securego/gosec@v2.30.0'
     '.github/workflows/test-chart.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-go@v7.1.0'
@@ -116,6 +120,11 @@ dependencies:
         commit: 'sha1-99012661954931238ded8c8b007157a8430204e1'
         owner_id: 5429470
         repo_id: 288487894
+    'github/codeql-action@v4.39.5':
+        ref: 'v4.39.5'
+        commit: 'sha1-915412ff23e8b7659517e607487dbeae018f2934'
+        owner_id: 9919
+        repo_id: 259445878
     'golangci/golangci-lint-action@v9.3.0':
         ref: 'v9.3.0'
         commit: 'sha1-ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a'
@@ -131,3 +140,8 @@ dependencies:
         commit: 'sha1-d1a19e60e81a7e650d00a7de9277f87e439117ea'
         owner_id: 58292376
         repo_id: 139022359
+    'securego/gosec@v2.30.0':
+        ref: 'v2.30.0'
+        commit: 'sha1-5eb1d104ef85ff2c905c877eb600e8c1dee33a22'
+        owner_id: 23195997
+        repo_id: 63625434

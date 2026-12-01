@@ -210,7 +210,7 @@ func main() { // nolint: gocyclo
 	// Load MACAddress DB
 	macPRefixes := &macdb.MacPrefixes{}
 	if macPrefixesFile != "" {
-		macPrefixesData, err := os.ReadFile(macPrefixesFile)
+		macPrefixesData, err := os.ReadFile(macPrefixesFile) // #nosec G304 -- Explicitly configured by --mac-prefixes-file.
 		if err != nil {
 			setupLog.Error(err, "unable to read MACAddress DB")
 			os.Exit(1)

@@ -122,6 +122,10 @@ stopbmc: ## Stop Redfish mock server (started by startbmc)
 	fi
 
 
+.PHONY: sast
+sast: gosec ## Run SAST security checks.
+	"$(GOSEC)" ./...
+
 .PHONY: lint
 lint: golangci-lint ## Run golangci-lint linter
 	"$(GOLANGCI_LINT)" run --max-same-issues=0
@@ -304,6 +308,7 @@ ADDLICENSE ?= $(LOCALBIN)/addlicense
 CRD_REF_DOCS ?= $(LOCALBIN)/crd-ref-docs
 KUBEBUILDER ?= $(LOCALBIN)/kubebuilder
 GOLANGCI_LINT = $(LOCALBIN)/golangci-lint
+GOSEC ?= $(LOCALBIN)/gosec
 GOIMPORTS ?= $(LOCALBIN)/goimports
 METALCTL ?= $(LOCALBIN)/metalctl
 GINKGO ?= $(LOCALBIN)/ginkgo
@@ -321,6 +326,7 @@ ENVTEST_VERSION ?= $(shell go list -m -f "{{ .Version }}" sigs.k8s.io/controller
 ENVTEST_K8S_VERSION ?= $(shell go list -m -f "{{ .Version }}" k8s.io/api | awk -F'[v.]' '{printf "1.%d.%d",$$3, $$2}')
 
 GOLANGCI_LINT_VERSION ?= v2.15
+GOSEC_VERSION ?= v2.30.0
 GOIMPORTS_VERSION ?= v0.52.0
 CRD_REF_DOCS_VERSION ?= v0.3.0
 KUBEBUILDER_VERSION ?= v4.16.0
@@ -378,6 +384,11 @@ $(GOLANGCI_LINT): $(LOCALBIN)
 		$(GOLANGCI_LINT) custom --destination $(LOCALBIN) --name golangci-lint-custom && \
 		mv -f $(LOCALBIN)/golangci-lint-custom $(GOLANGCI_LINT); \
 	} || true
+
+.PHONY: gosec
+gosec: $(GOSEC) ## Download gosec locally if necessary.
+$(GOSEC): $(LOCALBIN)
+	$(call go-install-tool,$(GOSEC),github.com/securego/gosec/v2/cmd/gosec,$(GOSEC_VERSION))
 
 .PHONY: goimports
 goimports: $(GOIMPORTS) ## Download goimports locally if necessary.
