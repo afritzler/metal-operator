@@ -38,7 +38,8 @@ path = [
     "docs/**",
     "README.md",
     "AGENTS.md",
-    "CLAUDE.md"
+    "CLAUDE.md",
+    "CONTRIBUTING.md"
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "Contributors to the IronCore project"
