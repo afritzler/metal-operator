@@ -13,7 +13,3 @@ General rules:
 - **CRD cleanup:** with `kubectl apply`/Kustomize installs, removed CRDs are not deleted
   automatically. Delete them manually after the upgrade. The same applies to Helm installs when
   `crd.keep: true` (the chart default), since kept CRDs are never pruned on upgrade.
-
-## Upgrade guides
-
-- [Upgrading from v0.7 to v0.8](/upgrades/v0.7-to-v0.8)

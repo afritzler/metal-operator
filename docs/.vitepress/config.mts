@@ -60,6 +60,7 @@ export default withMermaid({
             link: '/upgrades/',
             items: [
               { text: 'v0.7 to v0.8', link: '/upgrades/v0.7-to-v0.8' },
+              { text: 'v0.8 to v0.9', link: '/upgrades/v0.8-to-v0.9' },
             ]
           },
           { text: 'Architecture', link: '/architecture' },

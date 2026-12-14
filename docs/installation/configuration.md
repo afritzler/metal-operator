@@ -4,9 +4,7 @@ The metal-operator manager is configured via command line flags. When deploying
 with Helm or Kustomize, flags are passed as container args of the manager
 Deployment.
 
-This page tracks current `main` unless a section specifies otherwise. Flags
-removed after v0.8.0 are listed separately for releases that still support
-them, including bootstrap procedures pinned to v0.7.x.
+This page tracks current `main`.
 
 ## Watch filter
 
@@ -37,27 +35,6 @@ them, including bootstrap procedures pinned to v0.7.x.
 | `--bmc-reset-waiting-interval` | `2m` | Wait time before reconciling again after a BMC reset. |
 | `--ssh-reset-timeout` | `2m` | Timeout for SSH reset operations. |
 | `--manager-namespace` | `default` | Namespace the manager is running in. |
-
-## Legacy discovery and registry (through v0.8.0)
-
-Current `main` does not provide the first-boot registry/probe workflow. The
-following flags exist in v0.7.x and v0.8.0 but were removed after v0.8.0. Keep
-using them only with those pinned releases; do not pass them to current `main`.
-
-| Flag | Default | Description |
-|---|---|---|
-| `--enforce-first-boot` | `false` | Enforce first boot probing of a Server even if it is powered on in the Initial state. |
-| `--probe-image` | `""` | Image for the first boot probing of a Server. Required. |
-| `--probe-os-image` | `""` | OS image for the first boot probing of a Server. Required. |
-| `--registry-url` | `""` | URL of the registry. Derived from the `REGISTRY_ADDRESS` environment variable if unset. |
-| `--registry-protocol` | `http` | Protocol to use for the registry. |
-| `--registry-port` | `10000` | Port to use for the registry. |
-| `--registry-resync-interval` | `10s` | Interval at which the registry is polled for new server information. |
-| `--registry-client-timeout` | `5s` | Timeout for HTTP requests to the registry. |
-| `--registry-data-max-age` | `2m` | Maximum age of registry data to accept for discovery completion. |
-| `--discovery-timeout` | `30m` | Timeout for discovery boot. |
-| `--discovery-ignition-path` | `/etc/metal-operator/ignition-template.yaml` | Path to the ignition template file. |
-| `--mac-prefixes-file` | `""` | Location of the MAC prefixes file. |
 
 ## Polling
 
