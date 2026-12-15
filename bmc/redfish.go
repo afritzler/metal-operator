@@ -1387,3 +1387,341 @@ func (r *RedfishBaseBMC) DeleteEventSubscription(_ context.Context, uri string) 
 	}
 	return nil
 }
+
+// certServiceActions holds the action target URIs parsed from a CertificateService resource.
+type certServiceActions struct {
+	generateCSRTarget string
+	replaceCertTarget string
+	certLocationsURI  string
+}
+
+// getCertServiceActions fetches the CertificateService OData resource and extracts the
+// action target URIs. This is needed because gofish's CertificateServiceGenerateCSRParameters
+// and CertificateServiceReplaceCertificateParameters serialize CertificateCollection and
+// CertificateUri as bare strings, while the Redfish spec requires link objects
+// ({@odata.id: "..."}).  We bypass the gofish structs and POST raw payloads instead.
+// Targets are returned as-is; callers validate the specific target they need.
+func getCertServiceActions(certService *schemas.CertificateService) (*certServiceActions, error) {
+	resp, err := certService.GetClient().Get(certService.ODataID)
+	if err != nil {
+		return nil, fmt.Errorf("GET CertificateService failed: %w", err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	var raw struct {
+		Actions struct {
+			GenerateCSR struct {
+				Target string `json:"target"`
+			} `json:"#CertificateService.GenerateCSR"`
+			ReplaceCertificate struct {
+				Target string `json:"target"`
+			} `json:"#CertificateService.ReplaceCertificate"`
+		} `json:"Actions"`
+		CertificateLocations struct {
+			ODataID string `json:"@odata.id"`
+		} `json:"CertificateLocations"`
+		Oem json.RawMessage `json:"Oem"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&raw); err != nil {
+		return nil, fmt.Errorf("decode CertificateService failed: %w", err)
+	}
+	return &certServiceActions{
+		generateCSRTarget: raw.Actions.GenerateCSR.Target,
+		replaceCertTarget: raw.Actions.ReplaceCertificate.Target,
+		certLocationsURI:  raw.CertificateLocations.ODataID,
+	}, nil
+}
+
+// httpsCollectionResult bundles the HTTPS certificate collection URI and its first certificate.
+type httpsCollectionResult struct {
+	collectionURI string
+	certURI       string
+}
+
+// getHTTPSCertCollection navigates manager → NetworkProtocol → HTTPS → Certificates and
+// returns the collection URI and the URI of the first certificate in that collection.
+// The collection URI is read from the advertised HTTPS.Certificates link on the
+// NetworkProtocol resource rather than derived from certificate ODataIDs.
+// This path is preferred over CertificateLocations because CertificateLocations entries
+// do not always carry a CertificateUsageTypes tag that identifies the HTTPS certificate.
+func getHTTPSCertCollection(service *gofish.Service) (*httpsCollectionResult, error) {
+	managers, err := service.Managers()
+	if err != nil || len(managers) == 0 {
+		return nil, fmt.Errorf("failed to get managers: %w", err)
+	}
+
+	np, err := managers[0].NetworkProtocol()
+	if err != nil || np == nil {
+		return nil, fmt.Errorf("failed to get NetworkProtocol: %w", err)
+	}
+
+	// Read the NetworkProtocol resource as raw JSON to extract the
+	// advertised HTTPS.Certificates link, which gofish does not expose.
+	var npRaw struct {
+		HTTPS struct {
+			Certificates struct {
+				ODataID string `json:"@odata.id"`
+			} `json:"Certificates"`
+		} `json:"HTTPS"`
+	}
+	npResp, err := service.GetClient().Get(np.ODataID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to GET NetworkProtocol: %w", err)
+	}
+	defer func() { _ = npResp.Body.Close() }()
+	if err := json.NewDecoder(npResp.Body).Decode(&npRaw); err != nil {
+		return nil, fmt.Errorf("failed to decode NetworkProtocol: %w", err)
+	}
+	collectionURI := npRaw.HTTPS.Certificates.ODataID
+	if collectionURI == "" {
+		return nil, fmt.Errorf("HTTPS.Certificates link not present in NetworkProtocol")
+	}
+
+	certs, err := np.HTTPS.Certificates(service.GetClient())
+	if err != nil {
+		return nil, fmt.Errorf("failed to list HTTPS certificates: %w", err)
+	}
+	if len(certs) == 0 {
+		return nil, fmt.Errorf("no certificates found in HTTPS certificate collection")
+	}
+
+	return &httpsCollectionResult{
+		collectionURI: collectionURI,
+		certURI:       certs[0].ODataID,
+	}, nil
+}
+
+// findHTTPSCertURI returns the ODataID of the BMC HTTPS certificate.
+// It first tries the direct NetworkProtocol.HTTPS.Certificates path, which reliably
+// identifies the HTTPS certificate. When that path is unavailable it falls back to
+// matching the first Web-tagged certificate in CertificateLocations.
+func findHTTPSCertURI(service *gofish.Service, certLocations *schemas.CertificateLocations) (string, error) {
+	res, err := getHTTPSCertCollection(service)
+	if err == nil {
+		return res.certURI, nil
+	}
+
+	// Fallback: scan CertificateLocations for a Web-tagged certificate.
+	certs, listErr := certLocations.Certificates()
+	if listErr != nil {
+		return "", fmt.Errorf("failed to list certificates: %w", listErr)
+	}
+	if len(certs) == 0 {
+		return "", fmt.Errorf("no certificates found in CertificateLocations")
+	}
+	for _, c := range certs {
+		if slices.Contains(c.CertificateUsageTypes, schemas.WebCertificateUsageType) {
+			return c.ODataID, nil
+		}
+	}
+	return "", fmt.Errorf("no HTTPS certificate found via NetworkProtocol (%v) or Web-tagged in CertificateLocations (found %d certificate(s))", err, len(certs))
+}
+
+// GenerateCSR generates a Certificate Signing Request using the BMC's key pair.
+// The CertificateCollection parameter is serialized as a Redfish link object
+// ({@odata.id}) as required by the spec; gofish's built-in struct emits a bare string.
+// KeyPairAlgorithm values "RSA" and "EC" are translated to the Redfish standard
+// identifiers "TPM_ALG_RSA" and "TPM_ALG_ECDSA". When KeyPairAlgorithm is empty,
+// "TPM_ALG_RSA" is sent (Redfish requires this parameter).
+func (r *RedfishBaseBMC) GenerateCSR(ctx context.Context, params CSRParameters) ([]byte, error) {
+	opClient := r.client.WithContext(ctx)
+	service := opClient.GetService()
+	certService, err := service.CertificateService()
+	if err != nil {
+		return nil, fmt.Errorf("failed to get certificate service: %w", err)
+	}
+	if certService == nil {
+		return nil, fmt.Errorf("certificate service not available")
+	}
+
+	actions, err := getCertServiceActions(certService)
+	if err != nil {
+		return nil, err
+	}
+	if actions.generateCSRTarget == "" {
+		return nil, fmt.Errorf("GenerateCSR action not found in CertificateService")
+	}
+
+	// Build the raw payload so CertificateCollection is a link object, not a bare string.
+	payload := map[string]any{
+		"CommonName":         params.CommonName,
+		"Organization":       params.Organization,
+		"OrganizationalUnit": params.OrganizationalUnit,
+		"City":               params.City,
+		"State":              params.State,
+		"Country":            params.Country,
+	}
+	if len(params.AlternativeNames) > 0 {
+		payload["AlternativeNames"] = params.AlternativeNames
+	}
+	// KeyPairAlgorithm is a required Redfish parameter; always send it.
+	// Translate public API names to Redfish standard identifiers.
+	algo := "TPM_ALG_RSA" // default
+	if params.KeyPairAlgorithm != "" {
+		switch strings.ToUpper(params.KeyPairAlgorithm) {
+		case "RSA":
+			algo = "TPM_ALG_RSA"
+		case "EC", "ECDSA":
+			algo = "TPM_ALG_ECDSA"
+		default:
+			algo = params.KeyPairAlgorithm
+		}
+	}
+	payload["KeyPairAlgorithm"] = algo
+	if params.KeyBitLength != 0 {
+		payload["KeyBitLength"] = params.KeyBitLength
+	}
+
+	// CertificateCollection must reference a CertificateCollection resource, not CertificateLocations.
+	// Use the advertised NetworkProtocol.HTTPS.Certificates link; fail if it cannot be found.
+	httpsRes, err := getHTTPSCertCollection(service)
+	if err != nil {
+		return nil, fmt.Errorf("failed to locate HTTPS certificate collection for GenerateCSR: %w", err)
+	}
+	payload["CertificateCollection"] = map[string]string{"@odata.id": httpsRes.collectionURI}
+
+	resp, err := certService.GetClient().PostWithHeaders(actions.generateCSRTarget, payload, nil)
+	if err != nil {
+		return nil, fmt.Errorf("failed to generate CSR: %w", err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	var response struct {
+		CSRString string `json:"CSRString"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&response); err != nil {
+		return nil, fmt.Errorf("failed to decode GenerateCSR response: %w", err)
+	}
+	if response.CSRString == "" {
+		return nil, fmt.Errorf("empty CSR in response")
+	}
+
+	return []byte(response.CSRString), nil
+}
+
+// ReplaceCertificate installs a signed certificate on the BMC.
+// CertificateUri is serialized as a Redfish link object as required by the spec.
+// If the BMC returns HTTP 202, the method waits for the asynchronous task to complete.
+func (r *RedfishBaseBMC) ReplaceCertificate(ctx context.Context, certificate, privateKey string) error {
+	opClient := r.client.WithContext(ctx)
+	service := opClient.GetService()
+	certService, err := service.CertificateService()
+	if err != nil {
+		return fmt.Errorf("failed to get certificate service: %w", err)
+	}
+	if certService == nil {
+		return fmt.Errorf("certificate service not available")
+	}
+
+	certLocations, err := certService.CertificateLocations()
+	if err != nil {
+		return fmt.Errorf("failed to get certificate locations: %w", err)
+	}
+	if certLocations == nil {
+		return fmt.Errorf("certificate locations not available")
+	}
+
+	httpsURI, err := findHTTPSCertURI(service, certLocations)
+	if err != nil {
+		return fmt.Errorf("failed to find HTTPS certificate URI: %w", err)
+	}
+
+	actions, err := getCertServiceActions(certService)
+	if err != nil {
+		return err
+	}
+	if actions.replaceCertTarget == "" {
+		return fmt.Errorf("ReplaceCertificate action not found in CertificateService")
+	}
+
+	certString := certificate
+	if privateKey != "" {
+		certString = certificate + "\n" + privateKey
+	}
+
+	// Build raw payload so CertificateUri is a link object, not a bare string.
+	payload := map[string]any{
+		"CertificateString": certString,
+		"CertificateType":   schemas.PEMCertificateType,
+		"CertificateUri":    map[string]string{"@odata.id": httpsURI},
+	}
+
+	resp, taskInfo, err := schemas.PostWithTask(
+		certService.GetClient(),
+		actions.replaceCertTarget,
+		payload,
+		nil,
+		false,
+	)
+	schemas.DeferredCleanupHTTPResponse(resp)
+	if err != nil {
+		return fmt.Errorf("failed to replace certificate: %w", err)
+	}
+
+	// If the service accepted the request asynchronously, wait for the task to finish.
+	// Ensure the context has a deadline so a stalled task does not block indefinitely.
+	if taskInfo != nil {
+		taskCtx := ctx
+		if _, ok := ctx.Deadline(); !ok {
+			var cancel context.CancelFunc
+			taskCtx, cancel = context.WithTimeout(ctx, DefaultResourcePollingTimeout)
+			defer cancel()
+		}
+		taskResp, err := schemas.WaitForTaskMonitor(taskCtx, opClient.WithContext(taskCtx).GetService().GetClient(), 10*time.Second, taskInfo, nil)
+		schemas.DeferredCleanupHTTPResponse(taskResp)
+		if err != nil {
+			return fmt.Errorf("certificate replacement task failed: %w", err)
+		}
+	}
+
+	return nil
+}
+
+// GetCertificateInfo returns metadata about the BMC's current TLS certificate.
+// It navigates manager → NetworkProtocol → HTTPS → Certificates to locate the cert,
+// falling back to CertificateLocations on BMCs that do not expose a NetworkProtocol link.
+// Returns ErrNotSupported when the BMC does not expose certificate metadata.
+func (r *RedfishBaseBMC) GetCertificateInfo(ctx context.Context) (*CertificateInfo, error) {
+	opClient := r.client.WithContext(ctx)
+	service := opClient.GetService()
+
+	// Try the direct NetworkProtocol path first; it reliably identifies the HTTPS cert.
+	var httpsURI string
+	httpsRes, err := getHTTPSCertCollection(service)
+	if err == nil {
+		httpsURI = httpsRes.certURI
+	} else {
+		// Fall back to CertificateLocations with Web-tag matching.
+		certService, csErr := service.CertificateService()
+		if csErr != nil {
+			return nil, fmt.Errorf("failed to get certificate service: %w", csErr)
+		}
+		if certService == nil {
+			return nil, ErrNotSupported
+		}
+		certLocations, clErr := certService.CertificateLocations()
+		if clErr != nil {
+			return nil, fmt.Errorf("failed to get certificate locations: %w", clErr)
+		}
+		if certLocations == nil {
+			return nil, ErrNotSupported
+		}
+		httpsURI, err = findHTTPSCertURI(service, certLocations)
+		if err != nil {
+			return nil, fmt.Errorf("failed to find HTTPS certificate: %w", err)
+		}
+	}
+
+	cert, err := schemas.GetCertificate(service.GetClient(), httpsURI)
+	if err != nil {
+		return nil, fmt.Errorf("failed to GET certificate at %s: %w", httpsURI, err)
+	}
+
+	return &CertificateInfo{
+		Subject:      cert.Subject.CommonName,
+		Issuer:       cert.Issuer.CommonName,
+		ValidFrom:    cert.ValidNotBefore,
+		ValidUntil:   cert.ValidNotAfter,
+		SerialNumber: cert.SerialNumber,
+	}, nil
+}

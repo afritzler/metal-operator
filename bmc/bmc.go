@@ -227,6 +227,23 @@ type CertificateManager interface {
 	// ReplaceCertificate installs a signed certificate (and optional private key)
 	// on the BMC. privateKey may be empty when the BMC generated the key itself.
 	ReplaceCertificate(ctx context.Context, certificate, privateKey string) error
+
+	// GetCertificateInfo returns metadata about the BMC's current TLS certificate.
+	GetCertificateInfo(ctx context.Context) (*CertificateInfo, error)
+}
+
+// CertificateInfo holds read-only metadata about the BMC's installed TLS certificate.
+type CertificateInfo struct {
+	// Subject is the certificate subject (e.g. "CN=bmc.example.com,O=Example Org").
+	Subject string
+	// Issuer is the certificate issuer DN.
+	Issuer string
+	// ValidFrom is the certificate's NotBefore date.
+	ValidFrom string
+	// ValidUntil is the certificate's NotAfter date.
+	ValidUntil string
+	// SerialNumber is the certificate's serial number.
+	SerialNumber string
 }
 
 // CSRParameters holds the subject and key parameters for a GenerateCSR request.
