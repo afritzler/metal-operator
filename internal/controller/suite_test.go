@@ -35,7 +35,6 @@ import (
 	"github.com/ironcore-dev/metal-operator/bmc"
 	"github.com/ironcore-dev/metal-operator/bmc/mock/server"
 	"github.com/ironcore-dev/metal-operator/internal/api/macdb"
-	"github.com/ironcore-dev/metal-operator/internal/cmd/dns"
 	// +kubebuilder:scaffold:imports
 )
 
@@ -174,9 +173,6 @@ func SetupTest(redfishMockServers []netip.AddrPort) *corev1.Namespace {
 			Dialer:             bmc.DirectDialer{},
 		}).SetupWithManager(k8sManager)).To(Succeed())
 
-		dnsTemplate, err := dns.LoadTemplate("../../test/data/dns_record_template.yaml")
-		Expect(err).NotTo(HaveOccurred())
-
 		Expect((&BMCReconciler{
 			Client:                 k8sManager.GetClient(),
 			Scheme:                 k8sManager.GetScheme(),
@@ -186,7 +182,6 @@ func SetupTest(redfishMockServers []netip.AddrPort) *corev1.Namespace {
 			BMCResetWaitTime:       400 * time.Millisecond,
 			BMCClientRetryInterval: 25 * time.Millisecond,
 			SSHResetTimeout:        1 * time.Second,
-			DNSRecordTemplate:      dnsTemplate,
 			Conditions:             accessor,
 			Dialer:                 bmc.DirectDialer{},
 			BMCOptions: bmc.Options{

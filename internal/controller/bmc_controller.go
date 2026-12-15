@@ -4,17 +4,13 @@
 package controller
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"strings"
-	"text/template"
 	"time"
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
-	"k8s.io/apimachinery/pkg/util/yaml"
 	"sigs.k8s.io/controller-runtime/pkg/handler"
 
 	"github.com/ironcore-dev/controller-utils/conditionutils"
@@ -52,9 +48,7 @@ type BMCReconciler struct {
 	BMCResetWaitTime time.Duration
 	// BMCClientRetryInterval defines the duration to requeue reconciliation after a BMC client error/reset/unavailablility.
 	BMCClientRetryInterval time.Duration
-	// DNSRecordTemplatePath is the path to the file containing the DNSRecord template.
-	DNSRecordTemplate string
-	Conditions        *conditionutils.Accessor
+	Conditions             *conditionutils.Accessor
 	// SSHResetTimeout defines the timeout for SSH reset operations (dial + command execution).
 	SSHResetTimeout time.Duration
 }
@@ -171,13 +165,6 @@ func (r *BMCReconciler) reconcile(ctx context.Context, bmcObj *metalv1alpha1.BMC
 	}
 	log.V(1).Info("Updated BMC status", "State", bmcObj.Status.State)
 
-	// Create DNS record for the bmc if template is configured
-	if r.ManagerNamespace != "" && r.DNSRecordTemplate != "" {
-		if err := r.createDNSRecord(ctx, bmcObj); err != nil {
-			return ctrl.Result{}, fmt.Errorf("failed to create DNS record for BMC %s: %w", bmcObj.Name, err)
-		}
-	}
-
 	if err := r.discoverServers(ctx, bmcClient, bmcObj); err != nil && !apierrors.IsNotFound(err) {
 		return ctrl.Result{}, fmt.Errorf("failed to discover servers: %w", err)
 	}
@@ -285,65 +272,6 @@ func (r *BMCReconciler) discoverServers(ctx context.Context, bmcClient bmc.BMC, 
 	if len(errs) > 0 {
 		return fmt.Errorf("errors occurred during server discovery: %w", errors.Join(errs...))
 	}
-	return nil
-}
-
-// DNSRecordTemplateData contains the data used to render the DNS record YAML template
-type DNSRecordTemplateData struct {
-	Name      string
-	Namespace string
-	metalv1alpha1.BMCSpec
-	metalv1alpha1.BMCStatus
-	Labels map[string]string
-}
-
-// createDNSRecord creates a DNS record resource from a YAML template loaded from ConfigMap
-func (r *BMCReconciler) createDNSRecord(ctx context.Context, bmcObj *metalv1alpha1.BMC) error {
-	log := ctrl.LoggerFrom(ctx)
-	templateData := DNSRecordTemplateData{
-		Namespace: r.ManagerNamespace,
-		Name:      bmcObj.Name,
-		BMCSpec:   bmcObj.Spec,
-		BMCStatus: bmcObj.Status,
-		Labels:    bmcObj.Labels,
-	}
-	tmpl, err := template.New("dnsRecord").
-		Option("missingkey=error").
-		Parse(r.DNSRecordTemplate)
-	if err != nil {
-		return fmt.Errorf("failed to parse DNS record template: %w", err)
-	}
-
-	var renderedYAML bytes.Buffer
-	if err := tmpl.Execute(&renderedYAML, templateData); err != nil {
-		return fmt.Errorf("failed to render DNS record template: %w", err)
-	}
-	dnsRecord := &unstructured.Unstructured{}
-	if err := yaml.Unmarshal(renderedYAML.Bytes(), dnsRecord); err != nil {
-		return fmt.Errorf("failed to unmarshal DNS record YAML: %w", err)
-	}
-
-	gvk := dnsRecord.GroupVersionKind()
-	if gvk.Version == "" || gvk.Kind == "" {
-		return fmt.Errorf("template is missing apiVersion or kind")
-	}
-	if dnsRecord.GetName() == "" {
-		return fmt.Errorf("DNS record template must specify a name")
-	}
-	if dnsRecord.GetNamespace() == "" {
-		dnsRecord.SetNamespace(r.ManagerNamespace)
-	}
-
-	if err := controllerutil.SetControllerReference(bmcObj, dnsRecord, r.Scheme); err != nil {
-		return fmt.Errorf("failed to set controller reference: %w", err)
-	}
-
-	dnsRecordApply := client.ApplyConfigurationFromUnstructured(dnsRecord)
-	if err := r.Apply(ctx, dnsRecordApply, fieldOwner, client.ForceOwnership); err != nil {
-		return fmt.Errorf("failed to apply DNS record: %w", err)
-	}
-
-	log.Info("Created or patched DNS record", "RecordName", dnsRecord.GetName())
 	return nil
 }
 

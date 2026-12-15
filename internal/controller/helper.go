@@ -12,10 +12,6 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
-const (
-	fieldOwner = client.FieldOwner("metal.ironcore.dev/controller-manager")
-)
-
 // shouldIgnoreReconciliation checks if the object should be ignored during reconciliation.
 func shouldIgnoreReconciliation(obj client.Object) bool {
 	op, found := obj.GetAnnotations()[metalv1alpha1.OperationAnnotation]

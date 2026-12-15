@@ -17,7 +17,6 @@ import (
 	migrationutils "github.com/ironcore-dev/controller-utils/migration"
 	"sigs.k8s.io/controller-runtime/pkg/manager"
 
-	"github.com/ironcore-dev/metal-operator/internal/cmd/dns"
 	webhookv1alpha1 "github.com/ironcore-dev/metal-operator/internal/webhook/v1alpha1"
 
 	// Import all Kubernetes client auth plugins (e.g. Azure, GCP, OIDC, etc.)
@@ -92,7 +91,6 @@ func main() { // nolint: gocyclo
 		sshResetTimeout                    time.Duration
 		serverMaxConcurrentReconciles      int
 		serverClaimMaxConcurrentReconciles int
-		dnsRecordTemplatePath              string
 		defaultFailedAutoRetryCount        int
 		skipMigrations                     bool
 		bmcAuthMode                        string
@@ -153,8 +151,6 @@ func main() { // nolint: gocyclo
 		"If set the metrics endpoint is served securely")
 	flag.BoolVar(&enableHTTP2, "enable-http2", false,
 		"If set, HTTP/2 will be enabled for the metrics and webhook servers")
-	flag.StringVar(&dnsRecordTemplatePath, "dns-record-template-path", "",
-		"Path to the DNS record template file used for creating DNS records for Servers.")
 	flag.IntVar(&defaultFailedAutoRetryCount, "default-failed-auto-retry-count", 0,
 		"The default number of auto retries for a CRD when it fails. 0 for no retries.")
 	flag.BoolVar(&skipMigrations, "skip-migrations", false, "Whether to skip any migration before start or not.")
@@ -211,17 +207,6 @@ func main() { // nolint: gocyclo
 
 	if effectiveSkipCert && effectiveProtocol == metalv1alpha1.HTTPSProtocolScheme {
 		setupLog.Info("WARNING: TLS certificate verification is disabled. This is not recommended for production")
-	}
-
-	dnsRecordTemplate := ""
-
-	if dnsRecordTemplatePath != "" {
-		var err error
-		dnsRecordTemplate, err = dns.LoadTemplate(dnsRecordTemplatePath)
-		if err != nil {
-			setupLog.Error(err, "unable to load DNS record template")
-			os.Exit(1)
-		}
 	}
 
 	// Load MACAddress DB
@@ -460,7 +445,6 @@ func main() { // nolint: gocyclo
 		BMCResetWaitTime:       bmcResetWaitingInterval,
 		BMCClientRetryInterval: bmcResetResyncInterval,
 		ManagerNamespace:       managerNamespace,
-		DNSRecordTemplate:      dnsRecordTemplate,
 		Conditions:             conditionutils.NewAccessor(conditionutils.AccessorOptions{}),
 		SSHResetTimeout:        sshResetTimeout,
 		BMCOptions:             bmcBaseOptions,

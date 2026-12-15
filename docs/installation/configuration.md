@@ -24,7 +24,6 @@ them, including bootstrap procedures pinned to v0.7.x.
 | `--enforce-power-off` | `false` | Forcibly power off a Server when graceful shutdown fails. |
 | `--default-failed-auto-retry-count` | `0` | Default number of auto retries for a CR when it fails. `0` for no retries. |
 | `--maintenance-resync-interval` | `2m` | Interval at which the CR performing maintenance is polled. |
-| `--dns-record-template-path` | `""` | Path to the DNS record template file used for creating DNS records for Servers. |
 
 ## BMC access
 

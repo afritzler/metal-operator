@@ -21,7 +21,7 @@ import (
 )
 
 var _ = Describe("BMC Controller", func() {
-	ns := SetupTest(nil)
+	SetupTest(nil)
 
 	AfterEach(func(ctx SpecContext) {
 		EnsureCleanState(ctx)
@@ -218,70 +218,6 @@ var _ = Describe("BMC Controller", func() {
 		Expect(k8sClient.Delete(ctx, server)).To(Succeed())
 		Eventually(Get(bmc)).Should(Satisfy(apierrors.IsNotFound))
 		Eventually(Get(server)).Should(Satisfy(apierrors.IsNotFound))
-	})
-
-	It("should create a DNS record for the BMC if configured", func(ctx SpecContext) {
-		By("Creating a BMCSecret")
-		bmcSecret := &metalv1alpha1.BMCSecret{
-			GenerateName: "test-",
-			Data: map[string][]byte{
-				metalv1alpha1.BMCSecretUsernameKeyName: []byte("foo"),
-				metalv1alpha1.BMCSecretPasswordKeyName: []byte("bar"),
-			},
-		}
-		Expect(k8sClient.Create(ctx, bmcSecret)).To(Succeed())
-
-		bmcLabels := map[string]string{
-			"foo": "bar",
-		}
-
-		By("Creating a BMC resource")
-		bmc := &metalv1alpha1.BMC{
-			GenerateName: "test-bmc-",
-			Labels:       bmcLabels,
-			Spec: metalv1alpha1.BMCSpec{
-				Endpoint: &metalv1alpha1.InlineEndpoint{
-					IP:         metalv1alpha1.MustParseIP("127.0.0.1"),
-					MACAddress: "23:11:8A:33:CF:EA",
-				},
-				Protocol: metalv1alpha1.Protocol{
-					Name: metalv1alpha1.ProtocolRedfishLocal,
-					Port: MockServerPort,
-				},
-				BMCSecretRef: v1.LocalObjectReference{
-					Name: bmcSecret.Name,
-				},
-				Hostname: new("node001r-bb001.region.cloud.com"),
-			},
-		}
-		Expect(k8sClient.Create(ctx, bmc)).To(Succeed())
-
-		By("Ensuring that the DNSRecord resource has been created for the bmc")
-		dnsRecord := &v1.ConfigMap{
-			Name:      bmc.Name,
-			Namespace: ns.Name,
-		}
-		Eventually(Object(dnsRecord)).Should(SatisfyAll(
-			HaveField("OwnerReferences", ContainElement(metav1.OwnerReference{
-				APIVersion:         "metal.ironcore.dev/v1alpha1",
-				Kind:               "BMC",
-				Name:               bmc.Name,
-				UID:                bmc.UID,
-				Controller:         new(true),
-				BlockOwnerDeletion: new(true),
-			})),
-			HaveField("Data", HaveKeyWithValue("hostname", "node001r-bb001.region.cloud.com")),
-			HaveField("Data", HaveKeyWithValue("ip", "127.0.0.1")),
-			HaveField("Data", HaveKeyWithValue("recordType", "A")),
-			HaveField("Data", HaveKeyWithValue("ttl", "300")),
-		))
-		server := &metalv1alpha1.Server{
-			Name: bmcutils.GetServerNameFromBMCandIndex(0, bmc),
-		}
-		Expect(k8sClient.Delete(ctx, bmc)).To(Succeed())
-		Expect(k8sClient.Delete(ctx, bmcSecret)).To(Succeed())
-		Expect(k8sClient.Delete(ctx, server)).To(Succeed())
-		Expect(k8sClient.Delete(ctx, dnsRecord)).To(Succeed())
 	})
 
 })
