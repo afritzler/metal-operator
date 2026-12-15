@@ -5,7 +5,7 @@
 Install the `metalctl` CLI from source without cloning the repository. Requires [Go](https://go.dev) to be installed.
 
 ```bash
-go install https://github.com/ironcore-dev/metal-operator/cmd/metalctl@latest
+go install github.com/ironcore-dev/metal-operator/cmd/metalctl@latest
 ```
 
 ## Commands

@@ -201,6 +201,8 @@ make kind-delete
 
 #### Optional: Use the debug manager image
 
+> **Scope:** The following optional stage uses Debian and `apt-get` inside the debug container. It is not a Fedora CoreOS host configuration or an Ignition example.
+
 To get a shell-accessible manager image with `curl` and `ca-certificates` (useful for diagnosing BMC connectivity), switch the Tilt build target to `manager-debug`:
 
 In `Tiltfile`:

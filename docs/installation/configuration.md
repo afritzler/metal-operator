@@ -4,6 +4,10 @@ The metal-operator manager is configured via command line flags. When deploying
 with Helm or Kustomize, flags are passed as container args of the manager
 Deployment.
 
+This page tracks current `main` unless a section specifies otherwise. Flags
+removed after v0.8.0 are listed separately for releases that still support
+them, including bootstrap procedures pinned to v0.7.x.
+
 ## Watch filter
 
 | Flag | Default | Description |
@@ -17,7 +21,6 @@ Deployment.
 | `--server-max-concurrent-reconciles` | `5` | Maximum number of concurrent Server reconciles. |
 | `--server-claim-max-concurrent-reconciles` | `5` | Maximum number of concurrent ServerClaim reconciles. |
 | `--server-resync-interval` | `2m` | Interval at which a Server is polled. |
-| `--enforce-first-boot` | `false` | Enforce first boot probing of a Server even if it is powered on in the Initial state. |
 | `--enforce-power-off` | `false` | Forcibly power off a Server when graceful shutdown fails. |
 | `--default-failed-auto-retry-count` | `0` | Default number of auto retries for a CR when it fails. `0` for no retries. |
 | `--maintenance-resync-interval` | `2m` | Interval at which the CR performing maintenance is polled. |
@@ -36,10 +39,15 @@ Deployment.
 | `--ssh-reset-timeout` | `2m` | Timeout for SSH reset operations. |
 | `--manager-namespace` | `default` | Namespace the manager is running in. |
 
-## Discovery and registry
+## Legacy discovery and registry (through v0.8.0)
+
+Current `main` does not provide the first-boot registry/probe workflow. The
+following flags exist in v0.7.x and v0.8.0 but were removed after v0.8.0. Keep
+using them only with those pinned releases; do not pass them to current `main`.
 
 | Flag | Default | Description |
 |---|---|---|
+| `--enforce-first-boot` | `false` | Enforce first boot probing of a Server even if it is powered on in the Initial state. |
 | `--probe-image` | `""` | Image for the first boot probing of a Server. Required. |
 | `--probe-os-image` | `""` | OS image for the first boot probing of a Server. Required. |
 | `--registry-url` | `""` | URL of the registry. Derived from the `REGISTRY_ADDRESS` environment variable if unset. |

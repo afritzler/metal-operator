@@ -1,5 +1,5 @@
 macPrefixes:
-- macPrefix: 23
+- macPrefix: "23"
   manufacturer: Foo
   protocol: Redfish
   port: 8000
