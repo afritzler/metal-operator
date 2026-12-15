@@ -16,8 +16,6 @@ COPY cmd/main.go cmd/main.go
 COPY cmd/metaldata/main.go cmd/metaldata/main.go
 COPY api/ api/
 COPY internal/ internal/
-COPY bmc/ bmc/
-COPY pkg/ pkg/
 
 # Build
 # the GOARCH has not a default value to allow the binary be built according to the host where the command
@@ -47,7 +45,7 @@ ENTRYPOINT ["/manager"]
 FROM builder AS mock-builder
 RUN --mount=type=cache,target=/root/.cache/go-build \
     --mount=type=cache,target=/go/pkg \
-    CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build -a -o mock-server bmc/mock/main.go
+    CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build -a -o mock-server internal/bmc/mock/main.go
 
 FROM gcr.io/distroless/static:nonroot AS mock-server
 LABEL source_repository="https://github.com/ironcore-dev/metal-operator"

@@ -408,7 +408,7 @@ $(KUBEBUILDER): $(LOCALBIN)
 .PHONY: mockserver
 mockserver: $(MOCKSERVER_BIN) ## Build mock Redfish server locally if necessary.
 $(MOCKSERVER_BIN): $(LOCALBIN)
-	go build -o $(MOCKSERVER_BIN) ./bmc/mock/main.go
+	go build -o $(MOCKSERVER_BIN) ./internal/bmc/mock/main.go
 
 .PHONY: metalctl
 metalctl: $(METALCTL) ## Build metalctl locally if necessary.

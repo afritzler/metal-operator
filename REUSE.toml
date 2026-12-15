@@ -46,7 +46,7 @@ SPDX-FileCopyrightText = "Contributors to the IronCore project"
 SPDX-License-Identifier = "CC-BY-4.0"
 
 [[annotations]]
-path = "bmc/mock/server/data/**"
+path = "internal/bmc/mock/server/data/**"
 precedence = "aggregate"
 SPDX-FileCopyrightText = "Copyright (c) 2016-2024, Contributing Member(s) of Distributed Management Task Force, Inc.. All rights reserved."
 SPDX-License-Identifier = "BSD-3-Clause"
