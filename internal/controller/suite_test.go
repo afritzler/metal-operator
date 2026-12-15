@@ -171,6 +171,7 @@ func SetupTest(redfishMockServers []netip.AddrPort) *corev1.Namespace {
 			MACPrefixes:        prefixDB,
 			DefaultProtocol:    metalv1alpha1.HTTPProtocolScheme,
 			SkipCertValidation: true,
+			Dialer:             bmc.DirectDialer{},
 		}).SetupWithManager(k8sManager)).To(Succeed())
 
 		dnsTemplate, err := dns.LoadTemplate("../../test/data/dns_record_template.yaml")
@@ -187,12 +188,12 @@ func SetupTest(redfishMockServers []netip.AddrPort) *corev1.Namespace {
 			SSHResetTimeout:        1 * time.Second,
 			DNSRecordTemplate:      dnsTemplate,
 			Conditions:             accessor,
+			Dialer:                 bmc.DirectDialer{},
 			BMCOptions: bmc.Options{
 				ResourcePollingInterval: 50 * time.Millisecond,
 				ResourcePollingTimeout:  200 * time.Millisecond,
 				PowerPollingInterval:    50 * time.Millisecond,
 				PowerPollingTimeout:     200 * time.Millisecond,
-				BasicAuth:               true,
 			},
 		}).SetupWithManager(k8sManager)).To(Succeed())
 
@@ -207,12 +208,12 @@ func SetupTest(redfishMockServers []netip.AddrPort) *corev1.Namespace {
 			ResyncInterval:          50 * time.Millisecond,
 			MaxConcurrentReconciles: 5,
 			Conditions:              accessor,
+			Dialer:                  bmc.DirectDialer{},
 			BMCOptions: bmc.Options{
 				ResourcePollingInterval: 50 * time.Millisecond,
 				ResourcePollingTimeout:  200 * time.Millisecond,
 				PowerPollingInterval:    50 * time.Millisecond,
 				PowerPollingTimeout:     200 * time.Millisecond,
-				BasicAuth:               true,
 			},
 		}).SetupWithManager(k8sManager)).To(Succeed())
 

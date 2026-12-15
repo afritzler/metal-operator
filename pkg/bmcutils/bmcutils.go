@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2024 Contributors to the IronCore project
+// SPDX-FileCopyrightText: 2024 SAP SE or an SAP affiliate company and IronCore contributors
 // SPDX-License-Identifier: Apache-2.0
 
 package bmcutils
@@ -108,7 +108,7 @@ func GetBMCAddressForBMC(ctx context.Context, c client.Client, bmcObj *metalv1al
 
 const DefaultKubeNamespace = "default"
 
-func GetBMCClientForServer(ctx context.Context, c client.Client, server *metalv1alpha1.Server, defaultProtocol metalv1alpha1.ProtocolScheme, skipCertValidation bool, options bmc.Options) (bmc.BMC, error) {
+func GetBMCClientForServer(ctx context.Context, c client.Client, server *metalv1alpha1.Server, defaultProtocol metalv1alpha1.ProtocolScheme, skipCertValidation bool, options bmc.Options, dialer bmc.Dialer) (bmc.BMC, error) {
 	if server.Spec.BMCRef != nil {
 		b := &metalv1alpha1.BMC{}
 		bmcName := server.Spec.BMCRef.Name
@@ -116,7 +116,7 @@ func GetBMCClientForServer(ctx context.Context, c client.Client, server *metalv1
 			return nil, err
 		}
 
-		return GetBMCClientFromBMC(ctx, c, b, defaultProtocol, skipCertValidation, options)
+		return GetBMCClientFromBMC(ctx, c, b, defaultProtocol, skipCertValidation, options, dialer)
 	}
 
 	if server.Spec.BMC != nil {
@@ -137,13 +137,14 @@ func GetBMCClientForServer(ctx context.Context, c client.Client, server *metalv1
 			bmcSecret,
 			options,
 			skipCertValidation,
+			dialer,
 		)
 	}
 
 	return nil, fmt.Errorf("server %s has neither a BMCRef nor a BMC configured", server.Name)
 }
 
-func GetBMCClientFromBMC(ctx context.Context, c client.Client, bmcObj *metalv1alpha1.BMC, defaultProtocol metalv1alpha1.ProtocolScheme, skipCertValidation bool, options bmc.Options, opts ...BMCClientOptions) (bmc.BMC, error) {
+func GetBMCClientFromBMC(ctx context.Context, c client.Client, bmcObj *metalv1alpha1.BMC, defaultProtocol metalv1alpha1.ProtocolScheme, skipCertValidation bool, options bmc.Options, dialer bmc.Dialer, opts ...BMCClientOptions) (bmc.BMC, error) {
 	var address string
 	bmcClientOpts := opts
 
@@ -171,7 +172,7 @@ func GetBMCClientFromBMC(ctx context.Context, c client.Client, bmcObj *metalv1al
 	}
 
 	protocolScheme := GetProtocolScheme(bmcObj.Spec.Protocol.Scheme, defaultProtocol)
-	bmcClient, err := CreateBMCClient(ctx, c, protocolScheme, bmcObj.Spec.Protocol.Name, address, bmcObj.Spec.Protocol.Port, bmcSecret, options, skipCertValidation)
+	bmcClient, err := CreateBMCClient(ctx, c, protocolScheme, bmcObj.Spec.Protocol.Name, address, bmcObj.Spec.Protocol.Port, bmcSecret, options, skipCertValidation, dialer)
 	return bmcClient, err
 }
 
@@ -185,23 +186,51 @@ func CreateBMCClient(
 	bmcSecret *metalv1alpha1.BMCSecret,
 	bmcOptions bmc.Options,
 	skipCertValidation bool,
+	dialer bmc.Dialer,
 ) (bmc.BMC, error) {
-	var bmcClient bmc.BMC
-	var err error
-
 	bmcOptions.Endpoint = fmt.Sprintf("%s://%s", protocolScheme, net.JoinHostPort(address, fmt.Sprintf("%d", port)))
+	var err error
 	bmcOptions.Username, bmcOptions.Password, err = GetBMCCredentialsFromSecret(bmcSecret)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get credentials from BMC secret: %w", err)
 	}
 	bmcOptions.InsecureTLS = skipCertValidation
 
+	return CreateBMCClientFromOptions(ctx, bmcProtocol, bmcOptions, dialer)
+}
+
+// CreateBMCClientFromOptions creates a BMC client from fully-populated options.
+// Unlike CreateBMCClient, it does not resolve credentials from a secret — the
+// caller must set Endpoint, Username, Password, and InsecureTLS on bmcOptions.
+// The provided Dialer is used for Redfish connections; other protocols use their
+// own constructors directly.
+func CreateBMCClientFromOptions(
+	ctx context.Context,
+	bmcProtocol metalv1alpha1.ProtocolName,
+	bmcOptions bmc.Options,
+	dialer bmc.Dialer,
+) (bmc.BMC, error) {
+	return doCreateBMCClient(ctx, bmcProtocol, bmcOptions, dialer)
+}
+
+func doCreateBMCClient(
+	ctx context.Context,
+	bmcProtocol metalv1alpha1.ProtocolName,
+	bmcOptions bmc.Options,
+	dialer bmc.Dialer,
+) (bmc.BMC, error) {
+	if dialer == nil {
+		dialer = bmc.DirectDialer{}
+	}
+	var bmcClient bmc.BMC
+	var err error
+
 	log := ctrl.LoggerFrom(ctx)
 	log.V(1).Info("Creating BMC client", "Protocol", bmcProtocol, "Address", bmcOptions.Endpoint, "Username", bmcOptions.Username)
 
 	switch bmcProtocol {
 	case metalv1alpha1.ProtocolRedfish:
-		bmcClient, err = bmc.NewRedfishBMCClient(ctx, bmcOptions)
+		bmcClient, err = dialer.Dial(ctx, bmcOptions)
 		if err != nil {
 			return nil, err
 		}
