@@ -52,10 +52,6 @@ linters:
           - dupl
           - lll
         path: internal/*
-      - linters:
-          - dupl
-          - lll
-        path: bmc/*
       # The Endpoint resource is deprecated (see issue #1018). The operator still
       # serves existing Endpoint objects and the endpointRef access path, so these
       # legacy consumers reference the type until the resource is fully removed.
