@@ -29,12 +29,6 @@ the `BMCReconciler` to:
 - **Automate Hardware Management**: Enable automated operations such as power control, firmware updates, and 
 health monitoring by authenticating with the BMC.
 
-## Credential Sources
-
-- **Endpoint-Based Discovery**: When BMCs are discovered through an [`Endpoint`](endpoints.md) resource and a MAC Prefix Database, 
-the credentials (`username` and `password`) are derived automatically based on the MAC address prefixes.
-- **Manual Configuration**: Users can manually create BMCSecret resources with the required credentials to interact with specific BMCs.
-
 ## Reconciliation Process
 
 The `BMCReconciler` uses the `bmcSecretRef` field in the BMC resource's specification to reference the corresponding

@@ -9,7 +9,7 @@ corresponding [`Server`](servers.md) resources.
 
 ### Manual BMC configuration
 
-For directly managed BMCs, specify the network address inline through `spec.access` and provide credentials through `spec.bmcSecretRef`. Unlike legacy Endpoint-based discovery, inline access does not use the MAC-prefix database to create the BMC and BMCSecret automatically; create both resources explicitly. Exactly one of `spec.access` and `spec.endpointRef` must be set.
+For directly managed BMCs, specify the network address inline through `spec.access` and provide credentials through `spec.bmcSecretRef`. Create the BMC and BMCSecret resources explicitly.
 
 See [BMCSecrets](bmcsecrets.md) for credential configuration.
 
@@ -32,32 +32,6 @@ spec:
     port: 22
 ```
 
-### Legacy Endpoint-based configuration (deprecated)
-
-Existing BMCs may still obtain their network address from an `Endpoint` through `spec.endpointRef`. This configuration is deprecated; use inline `access` for new resources.
-
-```yaml
-apiVersion: metal.ironcore.dev/v1alpha1
-kind: BMC
-metadata:
-  name: my-bmc
-spec:
-  endpointRef:
-    name: my-bmc-endpoint
-  bmcSecretRef:
-    name: my-bmc-secret
-  protocol:
-    name: Redfish
-    port: 8000
-    scheme: http
-  consoleProtocol:
-    name: SSH
-    port: 22
-  hostname: my-bmc.region.cloud.com
-```
-
-```
-
 ## Usage
 
 The BMC CRD is essential for managing and monitoring BMC devices. It is used to:
@@ -70,7 +44,7 @@ The BMC CRD is essential for managing and monitoring BMC devices. It is used to:
 
 The `BMCReconciler` is a controller that processes BMC resources to:
 
-1. **Access BMC Device**: Uses `access` or the deprecated `endpointRef`, along with `bmcSecretRef`, to establish a connection
+1. **Access BMC Device**: Uses `access`, along with `bmcSecretRef`, to establish a connection
 with the BMC using the specified `protocol`.
 
 2. **Retrieve BMC Information**: Gathers details such as manufacturer, model, serial number, firmware version, and 

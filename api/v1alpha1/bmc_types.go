@@ -20,27 +20,15 @@ const (
 )
 
 // BMCSpec defines the desired state of BMC
-// +kubebuilder:validation:XValidation:rule="has(self.access) != has(self.endpointRef)",message="exactly one of access or endpointRef needs to be set"
 type BMCSpec struct {
 	// BMCUUID is the unique identifier for the BMC as defined in Redfish API.
 	// +optional
 	BMCUUID string `json:"bmcUUID,omitempty"`
 
-	// EndpointRef is a reference to the Endpoint object that contains the network access information for the BMC.
-	//
-	// Deprecated: The Endpoint resource is deprecated. Specify the network access inline via
-	// access (an InlineEndpoint carrying the MAC address and IP) instead of referencing an
-	// Endpoint object.
-	// Exactly one of endpointRef or access must be set.
-	// +optional
-	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="endpointRef is immutable"
-	EndpointRef *v1.LocalObjectReference `json:"endpointRef"`
-
 	// Endpoint specifies inline network access details for the BMC.
-	// Exactly one of endpointRef or access must be set.
-	// +optional
+	// +required
 	// +kubebuilder:validation:XValidation:rule="self == oldSelf",message="access is immutable"
-	Endpoint *InlineEndpoint `json:"access,omitempty"`
+	Endpoint *InlineEndpoint `json:"access"`
 
 	// BMCSecretRef is a reference to the BMCSecret object that contains the credentials
 	// required to access the BMC.

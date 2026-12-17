@@ -114,9 +114,6 @@ var _ = BeforeSuite(func() {
 	Expect(err).NotTo(HaveOccurred())
 	Expect(controller.RegisterIndexFields(ctx, mgr.GetFieldIndexer())).To(Succeed())
 
-	err = SetupEndpointWebhookWithManager(mgr)
-	Expect(err).NotTo(HaveOccurred())
-
 	err = SetupBMCSecretWebhookWithManager(mgr)
 	Expect(err).NotTo(HaveOccurred())
 

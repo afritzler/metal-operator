@@ -35,12 +35,10 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/metrics/filters"
 	metricsserver "sigs.k8s.io/controller-runtime/pkg/metrics/server"
 	"sigs.k8s.io/controller-runtime/pkg/webhook"
-	"sigs.k8s.io/yaml"
 
 	"github.com/ironcore-dev/metal-operator/internal/bmc"
 
 	metalv1alpha1 "github.com/ironcore-dev/metal-operator/api/v1alpha1"
-	"github.com/ironcore-dev/metal-operator/internal/api/macdb"
 	"github.com/ironcore-dev/metal-operator/internal/controller"
 	metalmetrics "github.com/ironcore-dev/metal-operator/internal/metrics"
 	"github.com/ironcore-dev/metal-operator/internal/migration"
@@ -71,7 +69,6 @@ func main() { // nolint: gocyclo
 		probeAddr                          string
 		secureMetrics                      bool
 		enableHTTP2                        bool
-		macPrefixesFile                    string
 		insecure                           bool
 		protocol                           string
 		skipCertValidation                 bool
@@ -127,7 +124,6 @@ func main() { // nolint: gocyclo
 		"Protocol to use for BMC connections: 'http' or 'https'. "+
 			"If not set, defaults based on --insecure flag for compatibility")
 	flag.BoolVar(&skipCertValidation, "skip-cert-validation", false, "Skip TLS certificate validation when using HTTPS")
-	flag.StringVar(&macPrefixesFile, "mac-prefixes-file", "", "Location of the MAC prefixes file.")
 	flag.StringVar(&metricsAddr, "metrics-bind-address", ":8080", "The address the metric endpoint binds to.")
 	flag.StringVar(&probeAddr, "health-probe-bind-address", ":8081", "The address the probe endpoint binds to.")
 	flag.BoolVar(&enforcePowerOff, "enforce-power-off", false,
@@ -207,20 +203,6 @@ func main() { // nolint: gocyclo
 
 	if effectiveSkipCert && effectiveProtocol == metalv1alpha1.HTTPSProtocolScheme {
 		setupLog.Info("WARNING: TLS certificate verification is disabled. This is not recommended for production")
-	}
-
-	// Load MACAddress DB
-	macPRefixes := &macdb.MacPrefixes{}
-	if macPrefixesFile != "" {
-		macPrefixesData, err := os.ReadFile(macPrefixesFile) // #nosec G304 -- Explicitly configured by --mac-prefixes-file.
-		if err != nil {
-			setupLog.Error(err, "unable to read MACAddress DB")
-			os.Exit(1)
-		}
-		if err := yaml.Unmarshal(macPrefixesData, macPRefixes); err != nil {
-			setupLog.Error(err, "failed to unmarshal the MAC prefixes file")
-			os.Exit(1)
-		}
 	}
 
 	if defaultFailedAutoRetryCount < 0 || defaultFailedAutoRetryCount > math.MaxInt32 {
@@ -369,10 +351,6 @@ func main() { // nolint: gocyclo
 			setupLog.Error(err, "Failed to add Server BMC owner reference migration")
 			os.Exit(1)
 		}
-		if err := migrator.Add(&migration.EndpointOwnerReferenceMigration{Client: mgr.GetClient()}); err != nil {
-			setupLog.Error(err, "Failed to add Endpoint owner reference migration")
-			os.Exit(1)
-		}
 		if err := mgr.Add(migrator); err != nil {
 			setupLog.Error(err, "Failed to add migrator to manager")
 			os.Exit(1)
@@ -417,18 +395,6 @@ func main() { // nolint: gocyclo
 		ResourcePollingTimeout:  resourcePollingTimeout,
 	}
 
-	if err = (&controller.EndpointReconciler{
-		Client:             mgr.GetClient(),
-		Scheme:             mgr.GetScheme(),
-		MACPrefixes:        macPRefixes,
-		DefaultProtocol:    effectiveProtocol,
-		SkipCertValidation: effectiveSkipCert,
-		BMCOptions:         bmcBaseOptions,
-		Dialer:             bmcDialer,
-	}).SetupWithManager(mgr); err != nil {
-		setupLog.Error(err, "Failed to create controller", "controller", "endpoint")
-		os.Exit(1)
-	}
 	if err = (&controller.BMCSecretReconciler{
 		Client: mgr.GetClient(),
 		Scheme: mgr.GetScheme(),
@@ -509,13 +475,6 @@ func main() { // nolint: gocyclo
 	}
 	// +kubebuilder:scaffold:builder
 
-	// nolint:goconst
-	if os.Getenv("ENABLE_WEBHOOKS") != "false" {
-		if err := webhookv1alpha1.SetupEndpointWebhookWithManager(mgr); err != nil {
-			setupLog.Error(err, "Failed to create webhook", "webhook", "endpoint")
-			os.Exit(1)
-		}
-	}
 	// nolint:goconst
 	if os.Getenv("ENABLE_WEBHOOKS") != "false" {
 		if err := webhookv1alpha1.SetupBMCSecretWebhookWithManager(mgr); err != nil {

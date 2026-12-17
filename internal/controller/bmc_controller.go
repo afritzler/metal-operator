@@ -53,7 +53,6 @@ type BMCReconciler struct {
 	SSHResetTimeout time.Duration
 }
 
-// +kubebuilder:rbac:groups=metal.ironcore.dev,resources=endpoints,verbs=get;list;watch
 // +kubebuilder:rbac:groups=metal.ironcore.dev,resources=bmcsecrets,verbs=get;list;watch;create;update;patch;delete
 // +kubebuilder:rbac:groups=metal.ironcore.dev,resources=bmcs,verbs=get;list;watch;create;update;patch;delete
 // +kubebuilder:rbac:groups=metal.ironcore.dev,resources=bmcs/status,verbs=get;update;patch
@@ -180,19 +179,6 @@ func (r *BMCReconciler) updateBMCStatusDetails(ctx context.Context, bmcClient bm
 		ip         metalv1alpha1.IP
 		macAddress string
 	)
-	if bmcObj.Spec.EndpointRef != nil {
-		endpoint := &metalv1alpha1.Endpoint{}
-		if err := r.Get(ctx, client.ObjectKey{Name: bmcObj.Spec.EndpointRef.Name}, endpoint); err != nil {
-			if apierrors.IsNotFound(err) {
-				return nil
-			}
-			return fmt.Errorf("failed to get Endpoints for BMC: %w", err)
-		}
-		ip = endpoint.Spec.IP
-		macAddress = endpoint.Spec.MACAddress
-		log.V(1).Info("Got Endpoints for BMC", "Endpoints", endpoint.Name)
-	}
-
 	if bmcObj.Spec.Endpoint != nil {
 		ip = bmcObj.Spec.Endpoint.IP
 		macAddress = bmcObj.Spec.Endpoint.MACAddress
@@ -547,22 +533,6 @@ func (r *BMCReconciler) updateConditions(ctx context.Context, bmcObj *metalv1alp
 	return nil
 }
 
-func (r *BMCReconciler) enqueueBMCByEndpoint(ctx context.Context, obj client.Object) []ctrl.Request {
-	log := ctrl.LoggerFrom(ctx)
-	bmcList := &metalv1alpha1.BMCList{}
-	if err := r.List(ctx, bmcList); err != nil {
-		log.Error(err, "Failed to list BMCs for Endpoint watch", "endpoint", obj.GetName())
-		return nil
-	}
-	var reqs []ctrl.Request
-	for _, bmcObj := range bmcList.Items {
-		if bmcObj.Spec.EndpointRef != nil && bmcObj.Spec.EndpointRef.Name == obj.GetName() {
-			reqs = append(reqs, ctrl.Request{Name: bmcObj.Name})
-		}
-	}
-	return reqs
-}
-
 func (r *BMCReconciler) enqueueBMCByBMCSecret(ctx context.Context, obj client.Object) []ctrl.Request {
 	log := ctrl.LoggerFrom(ctx)
 	bmcList := &metalv1alpha1.BMCList{}
@@ -592,7 +562,6 @@ func (r *BMCReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	return ctrl.NewControllerManagedBy(mgr).
 		For(&metalv1alpha1.BMC{}).
 		Watches(&metalv1alpha1.Server{}, handler.EnqueueRequestsFromMapFunc(r.enqueueBMCByServer)).
-		Watches(&metalv1alpha1.Endpoint{}, handler.EnqueueRequestsFromMapFunc(r.enqueueBMCByEndpoint)).
 		Watches(&metalv1alpha1.BMCSecret{}, handler.EnqueueRequestsFromMapFunc(r.enqueueBMCByBMCSecret)).
 		Complete(r)
 }

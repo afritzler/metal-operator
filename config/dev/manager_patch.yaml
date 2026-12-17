@@ -10,17 +10,9 @@ spec:
       - name: manager
         ports:
         - containerPort: 30000
-        volumeMounts:
-        - mountPath: /etc/macdb/
-          name: macdb
       - name: redfish
         image: mock-server:latest
         ports:
         - containerPort: 8000
       securityContext:
         runAsNonRoot: false
-      volumes:
-      - name: macdb
-        secret:
-          defaultMode: 420
-          secretName: macdb

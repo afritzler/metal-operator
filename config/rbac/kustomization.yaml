@@ -28,9 +28,6 @@ resources:
   - bmcsecret_admin_role.yaml
   - bmcsecret_editor_role.yaml
   - bmcsecret_viewer_role.yaml
-  - endpoint_admin_role.yaml
-  - endpoint_editor_role.yaml
-  - endpoint_viewer_role.yaml
   - server_admin_role.yaml
   - server_editor_role.yaml
   - server_viewer_role.yaml

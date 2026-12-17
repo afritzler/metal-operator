@@ -1,0 +1,36 @@
+apiVersion: metal.ironcore.dev/v1alpha1
+kind: BMCSecret
+metadata:
+  labels:
+    app.kubernetes.io/name: bmcsecret
+    app.kubernetes.io/instance: bmcsecret-sample
+    app.kubernetes.io/part-of: metal-operator
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/created-by: metal-operator
+  name: bmcsecret-sample
+stringData:
+  username: foo
+  password: bar
+---
+apiVersion: metal.ironcore.dev/v1alpha1
+kind: BMC
+metadata:
+  labels:
+    app.kubernetes.io/name: bmc
+    app.kubernetes.io/instance: bmc-sample
+    app.kubernetes.io/part-of: metal-operator
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/created-by: metal-operator
+  name: bmc-sample
+spec:
+  access:
+    ip: "127.0.0.1"
+    macAddress: "23:11:8A:33:CF:EA"
+  bmcSecretRef:
+    name: bmcsecret-sample
+  protocol:
+    name: RedfishLocal
+    port: 8000
+  consoleProtocol:
+    name: SSH
+    port: 22

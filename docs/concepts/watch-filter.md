@@ -9,7 +9,7 @@ console/provisioning networks) never generates BMC/Redfish traffic for
 resources owned elsewhere.
 
 The watch filter is label-based and applies uniformly to every resource type
-the operator watches (`Server`, `ServerClaim`, `BMC`, `BMCSecret`, `Endpoint`,
+the operator watches (`Server`, `ServerClaim`, `BMC`, `BMCSecret`,
 `ServerBootConfiguration`, ...). There is no automatic assignment, hashing or
 rebalancing: the label expresses ownership, nothing more.
 
@@ -53,8 +53,8 @@ Concretely:
 - Scheduling only considers `Server`s owned by the same instance as the
   claim; a `ServerClaim` can never bind a server owned by another instance.
 - Controllers stamp the watch-filter label onto child resources they create
-  (`ServerClaim` → `ServerBootConfiguration`, `Endpoint` → `BMC` and
-  `BMCSecret`, `BMCUser` → `BMCSecret`), so children stay visible to the same
+  (`ServerClaim` → `ServerBootConfiguration`, `BMC` → `Server`,
+  `BMCUser` → `BMCSecret`), so children stay visible to the same
   instance as their parent.
 
 ## Deploying multiple instances

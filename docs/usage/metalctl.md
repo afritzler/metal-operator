@@ -69,7 +69,7 @@ a `--dry-run` flag to preview the patch without applying it.
 
 ### move
 
-The `metalctl move` command allows to move the metal Custom Resources, like e.g. `Endpoint`, `BMC`, `Server`, etc. from one
+The `metalctl move` command allows to move the metal Custom Resources, like e.g. `BMC`, `Server`, etc. from one
 cluster to another.
 
 > Warning!:

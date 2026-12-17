@@ -43,26 +43,6 @@ webhooks:
     service:
       name: {{ include "metal-operator.resourceName" (dict "suffix" "webhook-service" "context" $) }}
       namespace: {{ .Release.Namespace }}
-      path: /validate-metal-ironcore-dev-v1alpha1-endpoint
-  failurePolicy: Fail
-  name: vendpoint-v1alpha1.kb.io
-  rules:
-  - apiGroups:
-    - metal.ironcore.dev
-    apiVersions:
-    - v1alpha1
-    operations:
-    - CREATE
-    - UPDATE
-    resources:
-    - endpoints
-  sideEffects: None
-- admissionReviewVersions:
-  - v1
-  clientConfig:
-    service:
-      name: {{ include "metal-operator.resourceName" (dict "suffix" "webhook-service" "context" $) }}
-      namespace: {{ .Release.Namespace }}
       path: /validate-metal-ironcore-dev-v1alpha1-server
   failurePolicy: Fail
   name: vserver-v1alpha1.kb.io

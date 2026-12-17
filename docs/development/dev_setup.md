@@ -58,13 +58,13 @@ This `Makefile` directive will:
 - install cert-manager
 - install [boot-operator](https://github.com/ironcore-dev/boot-operator) to reconcile the `ServerBootConfiguration` CRD
 - start the `metal-operator` controller and Redfish mock server as a sidecar container
-- an Endpoint resource is created to point to the Redfish mock server
-- this will result in `Server` resources being created and reconciled by the `metal-operator`
+- a `BMC` with inline access and a `BMCSecret` are created to point to the Redfish mock server
+- this results in `Server` resources being created and reconciled by the `metal-operator`
 
 ```shell
 ‹kind-metal› kubectl get server
 NAME                            SYSTEMUUID                             MANUFACTURER   POWERSTATE   STATE       AGE
-compute-0-bmc-endpoint-sample   38947555-7742-3448-3784-823347823834   Contoso        On           Available   3m21s
+bmc-sample-system-0   38947555-7742-3448-3784-823347823834   Contoso        On           Available   3m21s
 ```
 
 The local development environment can be deleted via
@@ -105,9 +105,9 @@ kubectl annotate server <server-name> metal.ironcore.dev/operation=unpark
 
 > **Note:** All `kubectl` commands from this point on target the **local** Kind cluster.
 
-#### 1. Replace the mockup endpoint with a real BMC resource
+#### 1. Replace the mockup BMC with a real BMC resource
 
-Edit `config/redfish-mockup/redfish_mockup_endpoint.yaml` to define a `BMC` resource targeting the real hardware:
+Edit `config/redfish-mockup/redfish_mockup_bmc.yaml` to define a `BMC` resource targeting the real hardware:
 
 ```yaml
 apiVersion: metal.ironcore.dev/v1alpha1
