@@ -62,7 +62,6 @@ type ServerReconciler struct {
 	ResyncInterval          time.Duration
 	BMCOptions              bmc.Options
 	Dialer                  bmc.Dialer
-	DiscoveryTimeout        time.Duration
 	MaxConcurrentReconciles int
 	Conditions              *conditionutils.Accessor
 }
