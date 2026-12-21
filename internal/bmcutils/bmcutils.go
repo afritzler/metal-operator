@@ -91,14 +91,6 @@ func GetBMCCredentialsForBMCSecretName(ctx context.Context, c client.Client, bmc
 func GetBMCAddressForBMC(ctx context.Context, c client.Client, bmcObj *metalv1alpha1.BMC) (string, error) {
 	var address string
 
-	if bmcObj.Spec.EndpointRef != nil {
-		endpoint := &metalv1alpha1.Endpoint{}
-		if err := c.Get(ctx, client.ObjectKey{Name: bmcObj.Spec.EndpointRef.Name}, endpoint); err != nil {
-			return "", fmt.Errorf("failed to get Endpoints for BMC: %w", err)
-		}
-		return endpoint.Spec.IP.String(), nil
-	}
-
 	if bmcObj.Spec.Endpoint != nil {
 		return bmcObj.Spec.Endpoint.IP.String(), nil
 	}
@@ -152,14 +144,6 @@ func GetBMCClientFromBMC(ctx context.Context, c client.Client, bmcObj *metalv1al
 		if bmcObj.Status.State != metalv1alpha1.BMCStateEnabled && bmcObj.Status.State != "" {
 			return nil, BMCUnAvailableError{Message: fmt.Sprintf("BMC %s is not in enabled state: current state: %s", bmcObj.Name, bmcObj.Status.State)}
 		}
-	}
-
-	if bmcObj.Spec.EndpointRef != nil {
-		endpoint := &metalv1alpha1.Endpoint{}
-		if err := c.Get(ctx, client.ObjectKey{Name: bmcObj.Spec.EndpointRef.Name}, endpoint); err != nil {
-			return nil, fmt.Errorf("failed to get Endpoints for BMC: %w", err)
-		}
-		address = endpoint.Spec.IP.String()
 	}
 
 	if bmcObj.Spec.Endpoint != nil {

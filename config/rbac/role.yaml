@@ -40,7 +40,6 @@ rules:
   resources:
   - bmcs
   - bmcsecrets
-  - endpoints
   - serverbootconfigurations
   - serverconfigurations
   - serverreadinessrules
@@ -58,7 +57,6 @@ rules:
   resources:
   - bmcs/finalizers
   - bmcsecrets/finalizers
-  - endpoints/finalizers
   - serverbootconfigurations/finalizers
   - serverclaims/finalizers
   - serverreadinessrules/finalizers
@@ -70,7 +68,6 @@ rules:
   resources:
   - bmcs/status
   - bmcsecrets/status
-  - endpoints/status
   - serverbootconfigurations/status
   - serverclaims/status
   - serverreadinessrules/status

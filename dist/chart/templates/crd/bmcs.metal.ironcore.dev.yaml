@@ -91,9 +91,8 @@ spec:
             description: BMCSpec defines the desired state of BMC
             properties:
               access:
-                description: |-
-                  Endpoint specifies inline network access details for the BMC.
-                  Exactly one of endpointRef or access must be set.
+                description: Endpoint specifies inline network access details for
+                  the BMC.
                 properties:
                   ip:
                     description: IP is the IP address of the BMC.
@@ -144,29 +143,6 @@ spec:
                 - name
                 - port
                 type: object
-              endpointRef:
-                description: |-
-                  EndpointRef is a reference to the Endpoint object that contains the network access information for the BMC.
-
-                  Deprecated: The Endpoint resource is deprecated. Specify the network access inline via
-                  access (an InlineEndpoint carrying the MAC address and IP) instead of referencing an
-                  Endpoint object.
-                  Exactly one of endpointRef or access must be set.
-                properties:
-                  name:
-                    default: ""
-                    description: |-
-                      Name of the referent.
-                      This field is effectively required, but due to backwards compatibility is
-                      allowed to be empty. Instances of this type with an empty value here are
-                      almost certainly wrong.
-                      More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-                    type: string
-                type: object
-                x-kubernetes-map-type: atomic
-                x-kubernetes-validations:
-                - message: endpointRef is immutable
-                  rule: self == oldSelf
               hostname:
                 description: Hostname is the hostname of the BMC.
                 type: string
@@ -189,12 +165,10 @@ spec:
                 - port
                 type: object
             required:
+            - access
             - bmcSecretRef
             - protocol
             type: object
-            x-kubernetes-validations:
-            - message: exactly one of access or endpointRef needs to be set
-              rule: has(self.access) != has(self.endpointRef)
           status:
             description: BMCStatus defines the observed state of BMC.
             properties:

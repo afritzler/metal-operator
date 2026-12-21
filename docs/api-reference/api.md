@@ -13,7 +13,6 @@ Package v1alpha1 contains API Schema definitions for the metal v1alpha1 API grou
 ### Resource Types
 - [BMC](#bmc)
 - [BMCSecret](#bmcsecret)
-- [Endpoint](#endpoint)
 - [Server](#server)
 - [ServerBootConfiguration](#serverbootconfiguration)
 - [ServerClaim](#serverclaim)
@@ -114,8 +113,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `bmcUUID` _string_ | BMCUUID is the unique identifier for the BMC as defined in Redfish API. |  | Optional: \{\} <br /> |
-| `endpointRef` _[LocalObjectReference](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#localobjectreference-v1-core)_ | EndpointRef is a reference to the Endpoint object that contains the network access information for the BMC.<br />Deprecated: The Endpoint resource is deprecated. Specify the network access inline via<br />access (an InlineEndpoint carrying the MAC address and IP) instead of referencing an<br />Endpoint object.<br />Exactly one of endpointRef or access must be set. |  | Optional: \{\} <br /> |
-| `access` _[InlineEndpoint](#inlineendpoint)_ | Endpoint specifies inline network access details for the BMC.<br />Exactly one of endpointRef or access must be set. |  | Optional: \{\} <br /> |
+| `access` _[InlineEndpoint](#inlineendpoint)_ | Endpoint specifies inline network access details for the BMC. |  | Required: \{\} <br /> |
 | `bmcSecretRef` _[LocalObjectReference](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#localobjectreference-v1-core)_ | BMCSecretRef is a reference to the BMCSecret object that contains the credentials<br />required to access the BMC. |  | Required: \{\} <br /> |
 | `protocol` _[Protocol](#protocol)_ | Protocol specifies the protocol to be used for communicating with the BMC. |  | Required: \{\} <br /> |
 | `consoleProtocol` _[ConsoleProtocol](#consoleprotocol)_ | ConsoleProtocol specifies the protocol to be used for console access to the BMC. |  | Optional: \{\} <br /> |
@@ -237,59 +235,6 @@ _Appears in:_
 | `SSHLenovo` | ConsoleProtocolNameSSHLenovo represents the SSH console protocol specific to Lenovo hardware.<br /> |
 
 
-#### Endpoint
-
-
-
-Endpoint is the Schema for the endpoints API
-
-Deprecated: The Endpoint resource is deprecated. Model the same information
-inline via BMC.spec.access (an InlineEndpoint carrying the MAC address and IP)
-instead of creating a separate Endpoint object.
-
-
-
-
-
-| Field | Description | Default | Validation |
-| --- | --- | --- | --- |
-| `apiVersion` _string_ | `metal.ironcore.dev/v1alpha1` | | |
-| `kind` _string_ | `Endpoint` | | |
-| `metadata` _[ObjectMeta](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#objectmeta-v1-meta)_ | Refer to Kubernetes API documentation for fields of `metadata`. |  |  |
-| `spec` _[EndpointSpec](#endpointspec)_ |  |  |  |
-| `status` _[EndpointStatus](#endpointstatus)_ |  |  |  |
-
-
-#### EndpointSpec
-
-
-
-EndpointSpec defines the desired state of Endpoint
-
-
-
-_Appears in:_
-- [Endpoint](#endpoint)
-
-| Field | Description | Default | Validation |
-| --- | --- | --- | --- |
-| `macAddress` _string_ | MACAddress is the MAC address of the endpoint. |  | Optional: \{\} <br /> |
-| `ip` _[IP](#ip)_ | IP is the IP address of the endpoint. |  | Format: ip <br />Schemaless: \{\} <br />Type: string <br />Optional: \{\} <br /> |
-
-
-#### EndpointStatus
-
-
-
-EndpointStatus defines the observed state of Endpoint
-
-
-
-_Appears in:_
-- [Endpoint](#endpoint)
-
-
-
 #### EnforcementMode
 
 _Underlying type:_ _string_
@@ -320,7 +265,6 @@ _Validation:_
 
 _Appears in:_
 - [BMCStatus](#bmcstatus)
-- [EndpointSpec](#endpointspec)
 - [InlineEndpoint](#inlineendpoint)
 
 

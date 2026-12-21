@@ -16,15 +16,7 @@ import (
 type BMCSpecApplyConfiguration struct {
 	// BMCUUID is the unique identifier for the BMC as defined in Redfish API.
 	BMCUUID *string `json:"bmcUUID,omitempty"`
-	// EndpointRef is a reference to the Endpoint object that contains the network access information for the BMC.
-	//
-	// Deprecated: The Endpoint resource is deprecated. Specify the network access inline via
-	// access (an InlineEndpoint carrying the MAC address and IP) instead of referencing an
-	// Endpoint object.
-	// Exactly one of endpointRef or access must be set.
-	EndpointRef *v1.LocalObjectReference `json:"endpointRef,omitempty"`
 	// Endpoint specifies inline network access details for the BMC.
-	// Exactly one of endpointRef or access must be set.
 	Endpoint *InlineEndpointApplyConfiguration `json:"access,omitempty"`
 	// BMCSecretRef is a reference to the BMCSecret object that contains the credentials
 	// required to access the BMC.
@@ -48,14 +40,6 @@ func BMCSpec() *BMCSpecApplyConfiguration {
 // If called multiple times, the BMCUUID field is set to the value of the last call.
 func (b *BMCSpecApplyConfiguration) WithBMCUUID(value string) *BMCSpecApplyConfiguration {
 	b.BMCUUID = &value
-	return b
-}
-
-// WithEndpointRef sets the EndpointRef field in the declarative configuration to the given value
-// and returns the receiver, so that objects can be built by chaining "With" function invocations.
-// If called multiple times, the EndpointRef field is set to the value of the last call.
-func (b *BMCSpecApplyConfiguration) WithEndpointRef(value v1.LocalObjectReference) *BMCSpecApplyConfiguration {
-	b.EndpointRef = &value
 	return b
 }
 

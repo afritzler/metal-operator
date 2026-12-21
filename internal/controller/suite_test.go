@@ -32,7 +32,6 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/manager"
 	metricsserver "sigs.k8s.io/controller-runtime/pkg/metrics/server"
 
-	"github.com/ironcore-dev/metal-operator/internal/api/macdb"
 	"github.com/ironcore-dev/metal-operator/internal/bmc"
 	"github.com/ironcore-dev/metal-operator/internal/bmc/mock/server"
 	// +kubebuilder:scaffold:imports
@@ -133,28 +132,6 @@ func SetupTest(redfishMockServers []netip.AddrPort) *corev1.Namespace {
 		Expect(err).ToNot(HaveOccurred())
 		Expect(RegisterIndexFields(mgrCtx, k8sManager.GetFieldIndexer())).To(Succeed())
 
-		prefixDB := &macdb.MacPrefixes{
-			MacPrefixes: []macdb.MacPrefix{
-				{
-					MacPrefix:    "23",
-					Manufacturer: "Foo",
-					Protocol:     "RedfishLocal",
-					Port:         MockServerPort,
-					Type:         "bmc",
-					DefaultCredentials: []macdb.Credential{
-						{
-							Username: "foo",
-							Password: "bar",
-						},
-					},
-					Console: macdb.Console{
-						Type: string(metalv1alpha1.ConsoleProtocolNameSSH),
-						Port: 22,
-					},
-				},
-			},
-		}
-
 		accessor := conditionutils.NewAccessor(conditionutils.AccessorOptions{})
 
 		// register reconciler here
@@ -164,15 +141,6 @@ func SetupTest(redfishMockServers []netip.AddrPort) *corev1.Namespace {
 		// or production-like environments with valid TLS certificates.
 		// TODO: Consider adding HTTPS support to the mock server for more comprehensive
 		// unit test coverage of the TLS certificate validation path.
-		Expect((&EndpointReconciler{
-			Client:             k8sManager.GetClient(),
-			Scheme:             k8sManager.GetScheme(),
-			MACPrefixes:        prefixDB,
-			DefaultProtocol:    metalv1alpha1.HTTPProtocolScheme,
-			SkipCertValidation: true,
-			Dialer:             bmc.DirectDialer{},
-		}).SetupWithManager(k8sManager)).To(Succeed())
-
 		Expect((&BMCReconciler{
 			Client:                 k8sManager.GetClient(),
 			Scheme:                 k8sManager.GetScheme(),
@@ -278,7 +246,6 @@ func EnsureCleanState(ctx context.Context) {
 	GinkgoHelper()
 
 	objectLists := []client.ObjectList{
-		&metalv1alpha1.EndpointList{},
 		&metalv1alpha1.BMCList{},
 		&metalv1alpha1.ServerClaimList{},
 		&metalv1alpha1.ServerList{},

@@ -6,9 +6,3 @@ resources:
 patches:
 - path: delete_manager_auth_proxy_patch.yaml
 - path: manager_patch.yaml
-
-secretGenerator:
-- name: macdb
-  namespace: metal-operator-system
-  files:
-  - macdb.yaml

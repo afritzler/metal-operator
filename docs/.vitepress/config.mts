@@ -70,7 +70,6 @@ export default withMermaid({
         text: 'Concepts',
         collapsed: true,
         items: [
-          { text: 'Endpoints', link: '/concepts/endpoints' },
           { text: 'BMCs', link: '/concepts/bmcs' },
           { text: 'BMCSecrets', link: '/concepts/bmcsecrets' },
           { text: 'Servers', link: '/concepts/servers' },

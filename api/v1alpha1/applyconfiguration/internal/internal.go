@@ -101,9 +101,6 @@ var schemaYAML = typed.YAMLObject(`types:
     - name: consoleProtocol
       type:
         namedType: com.github.ironcore-dev.metal-operator.api.v1alpha1.ConsoleProtocol
-    - name: endpointRef
-      type:
-        namedType: io.k8s.api.core.v1.LocalObjectReference
     - name: hostname
       type:
         scalar: string
@@ -184,45 +181,6 @@ var schemaYAML = typed.YAMLObject(`types:
         scalar: numeric
 - name: com.github.ironcore-dev.metal-operator.api.v1alpha1.ConsoleProtocolName
   scalar: string
-- name: com.github.ironcore-dev.metal-operator.api.v1alpha1.Endpoint
-  map:
-    fields:
-    - name: apiVersion
-      type:
-        scalar: string
-    - name: kind
-      type:
-        scalar: string
-    - name: metadata
-      type:
-        namedType: io.k8s.apimachinery.pkg.apis.meta.v1.ObjectMeta
-    - name: spec
-      type:
-        namedType: com.github.ironcore-dev.metal-operator.api.v1alpha1.EndpointSpec
-    - name: status
-      type:
-        namedType: com.github.ironcore-dev.metal-operator.api.v1alpha1.EndpointStatus
-- name: com.github.ironcore-dev.metal-operator.api.v1alpha1.EndpointSpec
-  map:
-    fields:
-    - name: ip
-      type:
-        scalar: string
-    - name: macAddress
-      type:
-        scalar: string
-- name: com.github.ironcore-dev.metal-operator.api.v1alpha1.EndpointStatus
-  map:
-    elementType:
-      scalar: untyped
-      list:
-        elementType:
-          namedType: __untyped_atomic_
-        elementRelationship: atomic
-      map:
-        elementType:
-          namedType: __untyped_deduced_
-        elementRelationship: separable
 - name: com.github.ironcore-dev.metal-operator.api.v1alpha1.EnforcementMode
   scalar: string
 - name: com.github.ironcore-dev.metal-operator.api.v1alpha1.ImmutableObjectReference

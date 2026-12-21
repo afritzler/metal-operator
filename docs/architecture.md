@@ -9,13 +9,6 @@ and flexibility, enabling seamless integration with various boot mechanisms and 
 
 ```mermaid
 flowchart LR
-    subgraph Out-of-Band Network
-        EndpointReconciler
-    end
-    EndpointReconciler -- Discovers --> Endpoint
-    Endpoint -- Uses --> MACPrefixDatabase
-    EndpointReconciler -- Creates --> BMC & BMCSecret
-
     BMCReconciler -- Manages --> BMC
     BMCReconciler -- Uses --> BMCSecret
     BMCReconciler -- Discovers Servers --> Server
@@ -35,8 +28,8 @@ flowchart LR
     classDef crd fill:#4db6ac, stroke:#000, stroke-width:2px, color:#000;
     classDef external fill:#f48fb1, stroke:#000, stroke-width:2px, color:#000;
 
-    class EndpointReconciler,BMCReconciler,ServerReconciler,ServerClaimReconciler operator;
-    class Endpoint,BMC,BMCSecret,Server,ServerClaim,ServerBootConfiguration crd;
+    class BMCReconciler,ServerReconciler,ServerClaimReconciler operator;
+    class BMC,BMCSecret,Server,ServerClaim,ServerBootConfiguration crd;
     class BootOperator external;
 ```
 
@@ -44,7 +37,6 @@ flowchart LR
 
 ### 1. Custom Resource Definitions (CRDs)
 
-- [**Endpoint**](concepts/endpoints.md): Represents devices on the out-of-band management network, identified by MAC and IP addresses.
 - [**BMC**](concepts/bmcs.md): Models Baseboard Management Controllers (BMCs), allowing interaction with server hardware.
 - [**BMCSecret**](concepts/bmcsecrets.md): Securely stores credentials required to access BMCs.
 - [**Server**](concepts/servers.md): Represents physical servers, managing their state, power, and configurations.
@@ -52,8 +44,6 @@ flowchart LR
 - [**ServerBootConfiguration**](concepts/serverbootconfigurations.md): Signals the need to prepare the boot environment for a server.
 
 ### 2. Controllers
-
-- **EndpointReconciler**: Discovers devices on the out-of-band network by processing `Endpoint` resources. It uses a **MAC Prefix Database** to identify device types, vendors, protocols, and default credentials. When a BMC is detected, it creates corresponding `BMC` and `BMCSecret` resources.
 
 - **BMCReconciler**: Manages `BMC` resources by connecting to BMC devices using credentials from `BMCSecret`. It retrieves hardware information, updates the BMC status, and detects managed servers, creating `Server` resources for them.
 
@@ -66,9 +56,8 @@ flowchart LR
 
 ## Workflow Summary
 
-1. **Discovery and Initialization**:
-    - The **EndpointReconciler** discovers devices on the out-of-band network, creating `Endpoint` resources.
-    - BMCs are identified using the MAC Prefix Database, leading to the creation of `BMC` and `BMCSecret` resources.
+1. **BMC Discovery and Initialization**:
+    - Users create `BMC` and `BMCSecret` resources, with inline network access configured through `BMC.spec.access`.
     - The **BMCReconciler** connects to BMCs, gathers hardware details, and creates `Server` resources for each managed server.
 
 2. **Server Initialization**:

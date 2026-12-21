@@ -27,57 +27,6 @@ var _ = Describe("BMC Controller", func() {
 		EnsureCleanState(ctx)
 	})
 
-	It("should successfully reconcile a BMC resource", func(ctx SpecContext) {
-		By("Creating an Endpoints object")
-		endpoint := &metalv1alpha1.Endpoint{
-			GenerateName: "test-bmc-",
-			Spec: metalv1alpha1.EndpointSpec{
-				// emulator BMC mac address
-				MACAddress: "23:11:8A:33:CF:EA",
-				IP:         metalv1alpha1.MustParseIP(MockServerIP),
-			},
-		}
-		Expect(k8sClient.Create(ctx, endpoint)).To(Succeed())
-
-		By("Ensuring that the BMC resource has been created for an endpoint")
-		bmc := &metalv1alpha1.BMC{
-			Name: endpoint.Name,
-		}
-		Eventually(Object(bmc)).Should(SatisfyAll(
-			HaveField("OwnerReferences", BeEmpty()),
-			HaveField("Status.IP", metalv1alpha1.MustParseIP(MockServerIP)),
-			HaveField("Status.MACAddress", "23:11:8A:33:CF:EA"),
-			HaveField("Status.Manufacturer", "Contoso"),
-			HaveField("Status.Manufacturer", "Contoso"),
-			HaveField("Status.Model", "Joo Janta 200"),
-			HaveField("Status.State", metalv1alpha1.BMCStateEnabled),
-			HaveField("Status.PowerState", metalv1alpha1.OnPowerState),
-			HaveField("Status.FirmwareVersion", "1.45.455b66-rev4"),
-		))
-
-		By("Ensuring that the Server resource will be created")
-		server := &metalv1alpha1.Server{
-			Name: bmcutils.GetServerNameFromBMCandIndex(0, bmc),
-		}
-		Eventually(Object(server)).Should(SatisfyAll(
-			HaveField("OwnerReferences", BeEmpty()),
-			HaveField("Spec.SystemUUID", "38947555-7742-3448-3784-823347823834"),
-			HaveField("Spec.SystemURI", "/redfish/v1/Systems/437XR1138R2"),
-			HaveField("Spec.BMCRef.Name", endpoint.Name),
-		))
-
-		// cleanup
-		Expect(k8sClient.Delete(ctx, endpoint)).To(Succeed())
-		Expect(k8sClient.Delete(ctx, bmc)).To(Succeed())
-		bmcSecret := &metalv1alpha1.BMCSecret{
-			Name: bmc.Name,
-		}
-		Expect(k8sClient.Delete(ctx, bmcSecret)).To(Succeed())
-		Expect(k8sClient.Delete(ctx, server)).To(Succeed())
-		Eventually(Get(bmc)).Should(Satisfy(apierrors.IsNotFound))
-		Eventually(Get(server)).Should(Satisfy(apierrors.IsNotFound))
-	})
-
 	It("should successfully reconcile a BMC resource with inline access information", func(ctx SpecContext) {
 		By("Creating a BMCSecret")
 		bmcSecret := &metalv1alpha1.BMCSecret{
@@ -227,22 +176,7 @@ var _ = Describe("BMC Validation", func() {
 		EnsureCleanState(ctx)
 	})
 
-	It("should deny if the BMC has EndpointRef and InlineEndpoint spec fields", func(ctx SpecContext) {
-		bmc := &metalv1alpha1.BMC{
-			Name: "test-invalid",
-			Spec: metalv1alpha1.BMCSpec{
-				EndpointRef: &v1.LocalObjectReference{Name: "foo"},
-				Endpoint: &metalv1alpha1.InlineEndpoint{
-					IP:         metalv1alpha1.MustParseIP(MockServerIP),
-					MACAddress: "aa:bb:cc:dd:ee:ff",
-				},
-			},
-		}
-		Expect(k8sClient.Create(ctx, bmc)).To(HaveOccurred())
-		Eventually(Get(bmc)).Should(Satisfy(apierrors.IsNotFound))
-	})
-
-	It("should deny if the BMC has no EndpointRef and InlineEndpoint spec fields", func(ctx SpecContext) {
+	It("should deny if the BMC has no inline access information", func(ctx SpecContext) {
 		bmc := &metalv1alpha1.BMC{
 			Name: "test-empty",
 			Spec: metalv1alpha1.BMCSpec{},
@@ -251,64 +185,7 @@ var _ = Describe("BMC Validation", func() {
 		Eventually(Get(bmc)).Should(Satisfy(apierrors.IsNotFound))
 	})
 
-	It("should admit if the BMC has an EndpointRef but no InlineEndpoint spec field", func(ctx SpecContext) {
-		bmc := &metalv1alpha1.BMC{
-			GenerateName: "test-bmc-",
-			Spec: metalv1alpha1.BMCSpec{
-				EndpointRef: &v1.LocalObjectReference{Name: "foo"},
-			},
-		}
-		Expect(k8sClient.Create(ctx, bmc)).To(Succeed())
-
-		// cleanup
-		Expect(k8sClient.Delete(ctx, bmc)).To(Succeed())
-		Eventually(Get(bmc)).Should(Satisfy(apierrors.IsNotFound))
-	})
-
-	It("should deny if the BMC EndpointRef spec field has been removed", func(ctx SpecContext) {
-		bmc := &metalv1alpha1.BMC{
-			GenerateName: "test-bmc-",
-			Spec: metalv1alpha1.BMCSpec{
-				EndpointRef: &v1.LocalObjectReference{Name: "foo"},
-			},
-		}
-		Expect(k8sClient.Create(ctx, bmc)).To(Succeed())
-
-		Eventually(Update(bmc, func() {
-			bmc.Spec.EndpointRef = nil
-		})).Should(Not(Succeed()))
-
-		Eventually(Object(bmc)).Should(SatisfyAll(HaveField(
-			"Spec.EndpointRef", &v1.LocalObjectReference{Name: "foo"})))
-
-		// cleanup
-		Expect(k8sClient.Delete(ctx, bmc)).To(Succeed())
-		Eventually(Get(bmc)).Should(Satisfy(apierrors.IsNotFound))
-	})
-
-	It("should admit if the BMC is changing EndpointRef to InlineEndpoint spec field", func(ctx SpecContext) {
-		bmc := &metalv1alpha1.BMC{
-			GenerateName: "test-bmc-",
-			Spec: metalv1alpha1.BMCSpec{
-				EndpointRef: &v1.LocalObjectReference{Name: "foo"},
-			},
-		}
-		Expect(k8sClient.Create(ctx, bmc)).To(Succeed())
-
-		Eventually(Update(bmc, func() {
-			bmc.Spec.EndpointRef = nil
-			bmc.Spec.Endpoint = &metalv1alpha1.InlineEndpoint{
-				IP:         metalv1alpha1.MustParseIP(MockServerIP),
-				MACAddress: "aa:bb:cc:dd:ee:ff",
-			}
-		})).Should(Succeed())
-
-		// cleanup
-		Expect(k8sClient.Delete(ctx, bmc)).To(Succeed())
-		Eventually(Get(bmc)).Should(Satisfy(apierrors.IsNotFound))
-	})
-
-	It("should admit if the BMC has no EndpointRef but an InlineEndpoint spec field", func(ctx SpecContext) {
+	It("should admit if the BMC has inline access information", func(ctx SpecContext) {
 		bmc := &metalv1alpha1.BMC{
 			GenerateName: "test-bmc-",
 			Spec: metalv1alpha1.BMCSpec{
@@ -351,27 +228,6 @@ var _ = Describe("BMC Validation", func() {
 		Eventually(Get(bmc)).Should(Satisfy(apierrors.IsNotFound))
 	})
 
-	It("should admit if the BMC is changing to an EndpointRef from an InlineEndpoint spec field", func(ctx SpecContext) {
-		bmc := &metalv1alpha1.BMC{
-			GenerateName: "test-bmc-",
-			Spec: metalv1alpha1.BMCSpec{
-				Endpoint: &metalv1alpha1.InlineEndpoint{
-					IP:         metalv1alpha1.MustParseIP(MockServerIP),
-					MACAddress: "aa:bb:cc:dd:ee:ff",
-				},
-			},
-		}
-		Expect(k8sClient.Create(ctx, bmc)).To(Succeed())
-
-		Eventually(Update(bmc, func() {
-			bmc.Spec.EndpointRef = &v1.LocalObjectReference{Name: "foo"}
-			bmc.Spec.Endpoint = nil
-		})).Should(Succeed())
-
-		// cleanup
-		Expect(k8sClient.Delete(ctx, bmc)).To(Succeed())
-		Eventually(Get(bmc)).Should(Satisfy(apierrors.IsNotFound))
-	})
 })
 
 var _ = Describe("BMC Reset", func() {

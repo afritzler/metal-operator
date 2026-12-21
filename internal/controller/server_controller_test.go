@@ -165,29 +165,33 @@ var _ = Describe("Server Controller", func() {
 		Expect(k8sClient.Delete(ctx, bmcSecret)).Should(Succeed())
 	})
 
-	It("should initialize a Server from Endpoint", func(ctx SpecContext) {
-		By("Creating an Endpoint object")
-		endpoint := &metalv1alpha1.Endpoint{
+	It("should initialize a Server from a BMC with inline access", func(ctx SpecContext) {
+		By("Creating a BMCSecret")
+		bmcSecret := &metalv1alpha1.BMCSecret{
 			GenerateName: "test-server-",
-			Spec: metalv1alpha1.EndpointSpec{
-				// emulator BMC mac address
-				MACAddress: "23:11:8A:33:CF:EA",
-				IP:         metalv1alpha1.MustParseIP(MockServerIP),
+			Data: map[string][]byte{
+				"username": []byte("foo"),
+				"password": []byte("bar"),
 			},
 		}
-		Expect(k8sClient.Create(ctx, endpoint)).To(Succeed())
+		Expect(k8sClient.Create(ctx, bmcSecret)).To(Succeed())
 
-		By("Ensuring that the BMC resource has been created for an endpoint")
+		By("Creating a BMC with inline access")
 		bmc := &metalv1alpha1.BMC{
-			Name: endpoint.Name,
+			GenerateName: "test-server-",
+			Spec: metalv1alpha1.BMCSpec{
+				Endpoint: &metalv1alpha1.InlineEndpoint{
+					MACAddress: "23:11:8A:33:CF:EA",
+					IP:         metalv1alpha1.MustParseIP(MockServerIP),
+				},
+				Protocol: metalv1alpha1.Protocol{
+					Name: metalv1alpha1.ProtocolRedfishLocal,
+					Port: MockServerPort,
+				},
+				BMCSecretRef: v1.LocalObjectReference{Name: bmcSecret.Name},
+			},
 		}
-		Eventually(Get(bmc)).Should(Succeed())
-
-		By("Ensuring that the BMCSecret will be removed")
-		bmcSecret := &metalv1alpha1.BMCSecret{
-			Name: bmc.Name,
-		}
-		Eventually(Get(bmcSecret)).Should(Succeed())
+		Expect(k8sClient.Create(ctx, bmc)).To(Succeed())
 
 		By("Ensuring that the Server resource has been created")
 		server := &metalv1alpha1.Server{
@@ -236,7 +240,6 @@ var _ = Describe("Server Controller", func() {
 		))
 
 		// cleanup
-		Expect(k8sClient.Delete(ctx, endpoint)).Should(Succeed())
 		Expect(k8sClient.Delete(ctx, bmc)).Should(Succeed())
 		Expect(k8sClient.Delete(ctx, bmcSecret)).Should(Succeed())
 		Expect(k8sClient.Delete(ctx, server)).Should(Succeed())

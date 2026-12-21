@@ -395,7 +395,7 @@ spec:
 ```
 
 Inline Configuration: Use the `bmc` field to provide direct BMC access details on the
-`Server` itself, without a separate `BMC` or `Endpoint` resource. The `bmcSecretRef` still
+`Server` itself, without a separate `BMC` resource. The `bmcSecretRef` still
 points to a [`BMCSecret`](bmcsecrets.md) that carries the credentials.
 
 ```yaml
