@@ -1,7 +1,6 @@
 name: Release Drafter
 
 on:
-  workflow_dispatch:
   push:
     branches:
       - main
@@ -24,9 +23,16 @@ jobs:
     steps:
       # Drafts your next Release notes as Pull Requests are merged into "main"
       # or a release branch
+      - name: Resolve release series
+        id: release_series
+        if: startsWith(github.ref_name, 'release-v')
+        run: |
+          echo "range=${GITHUB_REF_NAME#release-v}.x" >> "${GITHUB_OUTPUT}"
       - uses: release-drafter/release-drafter@v7.11.0
         with:
+          config-name: ${{ startsWith(github.ref_name, 'release-v') && 'release-drafter-maintenance.yml' || 'release-drafter.yml' }}
           commitish: ${{ github.ref_name }}
+          filter-by-range: ${{ steps.release_series.outputs.range }}
           token: ${{ secrets.GITHUB_TOKEN }}
   auto_label:
     name: Run autolabeler

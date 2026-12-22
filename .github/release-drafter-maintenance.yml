@@ -1,0 +1,2 @@
+_extends: release-drafter.yml
+filter-by-commitish: false
