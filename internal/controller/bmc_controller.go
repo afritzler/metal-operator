@@ -7,10 +7,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
-	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"sigs.k8s.io/controller-runtime/pkg/handler"
 
 	"github.com/ironcore-dev/controller-utils/conditionutils"
@@ -25,7 +23,6 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
-	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 )
 
 const (
@@ -36,21 +33,17 @@ const (
 // BMCReconciler reconciles a BMC object
 type BMCReconciler struct {
 	client.Client
-	Scheme             *runtime.Scheme
-	DefaultProtocol    metalv1alpha1.ProtocolScheme
-	SkipCertValidation bool
-	// BMCFailureResetDelay defines the duration after which a BMC will be reset upon repeated connection failures.
-	BMCFailureResetDelay time.Duration
-	BMCOptions           bmc.Options
-	Dialer               bmc.Dialer
-	ManagerNamespace     string
-	// BMCResetWaitTime defines the duration to wait after a BMC reset before attempting reconciliation again.
-	BMCResetWaitTime time.Duration
-	// BMCClientRetryInterval defines the duration to requeue reconciliation after a BMC client error/reset/unavailablility.
+	Scheme                 *runtime.Scheme
+	DefaultProtocol        metalv1alpha1.ProtocolScheme
+	SkipCertValidation     bool
+	BMCFailureResetDelay   time.Duration
+	BMCOptions             bmc.Options
+	Dialer                 bmc.Dialer
+	ManagerNamespace       string
+	BMCResetWaitTime       time.Duration
 	BMCClientRetryInterval time.Duration
 	Conditions             *conditionutils.Accessor
-	// SSHResetTimeout defines the timeout for SSH reset operations (dial + command execution).
-	SSHResetTimeout time.Duration
+	SSHResetTimeout        time.Duration
 }
 
 // +kubebuilder:rbac:groups=metal.ironcore.dev,resources=bmcsecrets,verbs=get;list;watch;create;update;patch;delete
@@ -164,11 +157,6 @@ func (r *BMCReconciler) reconcile(ctx context.Context, bmcObj *metalv1alpha1.BMC
 	}
 	log.V(1).Info("Updated BMC status", "State", bmcObj.Status.State)
 
-	if err := r.discoverServers(ctx, bmcClient, bmcObj); err != nil && !apierrors.IsNotFound(err) {
-		return ctrl.Result{}, fmt.Errorf("failed to discover servers: %w", err)
-	}
-	log.V(1).Info("Discovered servers")
-
 	log.V(1).Info("Reconciled BMC")
 	return ctrl.Result{}, nil
 }
@@ -221,42 +209,6 @@ func (r *BMCReconciler) updateBMCStatusDetails(ctx context.Context, bmcClient bm
 	bmcObj.Status.LastResetTime = lastResetTime
 	if err := r.Status().Patch(ctx, bmcObj, client.MergeFrom(bmcBase)); err != nil {
 		return fmt.Errorf("failed to patch manager details for BMC %s: %w", bmcObj.Name, err)
-	}
-	return nil
-}
-
-func (r *BMCReconciler) discoverServers(ctx context.Context, bmcClient bmc.BMC, bmcObj *metalv1alpha1.BMC) error {
-	log := ctrl.LoggerFrom(ctx)
-	servers, err := bmcClient.GetSystems(ctx)
-	if err != nil {
-		return fmt.Errorf("failed to get servers from BMC %s: %w", bmcObj.Name, err)
-	}
-	var errs []error
-	for i, s := range servers {
-		server := &metalv1alpha1.Server{}
-		server.Name = bmcutils.GetServerNameFromBMCandIndex(i, bmcObj)
-		opResult, err := controllerutil.CreateOrPatch(ctx, r.Client, server, func() error {
-			metautils.SetLabels(server, bmcObj.Labels)
-			server.Spec.SystemUUID = strings.ToLower(s.UUID)
-			server.Spec.SystemURI = s.URI
-			server.Spec.BMCRef = &corev1.LocalObjectReference{Name: bmcObj.Name}
-			return nil
-		})
-		if err != nil {
-			errs = append(errs, fmt.Errorf("failed to create or patch server %s: %w", server.Name, err))
-			continue
-		}
-		switch opResult {
-		case controllerutil.OperationResultCreated:
-			log.V(1).Info("Created Server", "Server", server.Name)
-		case controllerutil.OperationResultUpdated:
-			log.V(1).Info("Updated Server", "Server", server.Name)
-		default:
-			log.V(1).Info("Server already up to date", "Server", server.Name)
-		}
-	}
-	if len(errs) > 0 {
-		return fmt.Errorf("errors occurred during server discovery: %w", errors.Join(errs...))
 	}
 	return nil
 }
@@ -549,19 +501,10 @@ func (r *BMCReconciler) enqueueBMCByBMCSecret(ctx context.Context, obj client.Ob
 	return reqs
 }
 
-func (r *BMCReconciler) enqueueBMCByServer(_ context.Context, obj client.Object) []ctrl.Request {
-	server := obj.(*metalv1alpha1.Server)
-	if server.Spec.BMCRef == nil {
-		return nil
-	}
-	return []ctrl.Request{{Name: server.Spec.BMCRef.Name}}
-}
-
 // SetupWithManager sets up the controller with the Manager.
 func (r *BMCReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	return ctrl.NewControllerManagedBy(mgr).
 		For(&metalv1alpha1.BMC{}).
-		Watches(&metalv1alpha1.Server{}, handler.EnqueueRequestsFromMapFunc(r.enqueueBMCByServer)).
 		Watches(&metalv1alpha1.BMCSecret{}, handler.EnqueueRequestsFromMapFunc(r.enqueueBMCByBMCSecret)).
 		Complete(r)
 }

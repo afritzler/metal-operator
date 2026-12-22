@@ -18,8 +18,8 @@ hero:
       link: /api-reference/api
 
 features:
-  - title: 🚀 Automatic Server Discovery and Provisioning
-    details: Disvover and provision bare metal servers automatically
+  - title: 🚀 Server Provisioning and Lifecycle Management
+    details: Provision bare metal servers and manage their lifecycle
   - title: 🚧 Day 2 Operations
     details: Manage BIOS and Firmware updates, hardware inventory, and more
   - title: 💕 Kubernetes Native API

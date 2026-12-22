@@ -98,8 +98,6 @@ func GetBMCAddressForBMC(ctx context.Context, c client.Client, bmcObj *metalv1al
 	return address, nil
 }
 
-const DefaultKubeNamespace = "default"
-
 func GetBMCClientForServer(ctx context.Context, c client.Client, server *metalv1alpha1.Server, defaultProtocol metalv1alpha1.ProtocolScheme, skipCertValidation bool, options bmc.Options, dialer bmc.Dialer) (bmc.BMC, error) {
 	if server.Spec.BMCRef != nil {
 		b := &metalv1alpha1.BMC{}
@@ -184,10 +182,6 @@ func CreateBMCClient(
 }
 
 // CreateBMCClientFromOptions creates a BMC client from fully-populated options.
-// Unlike CreateBMCClient, it does not resolve credentials from a secret — the
-// caller must set Endpoint, Username, Password, and InsecureTLS on bmcOptions.
-// The provided Dialer is used for Redfish connections; other protocols use their
-// own constructors directly.
 func CreateBMCClientFromOptions(
 	ctx context.Context,
 	bmcProtocol metalv1alpha1.ProtocolName,
@@ -227,10 +221,6 @@ func doCreateBMCClient(
 		return nil, fmt.Errorf("unsupported BMC protocol %s", bmcProtocol)
 	}
 	return bmcClient, nil
-}
-
-func GetServerNameFromBMCandIndex(index int, bmcObj *metalv1alpha1.BMC) string {
-	return fmt.Sprintf("%s-%s-%d", bmcObj.Name, "system", index)
 }
 
 // SSHResetBMCFunc is the function used to perform SSH-based BMC resets.

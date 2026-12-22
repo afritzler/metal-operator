@@ -193,10 +193,16 @@ var _ = Describe("Server Controller", func() {
 		}
 		Expect(k8sClient.Create(ctx, bmc)).To(Succeed())
 
-		By("Ensuring that the Server resource has been created")
+		By("Creating a Server with a BMC reference")
 		server := &metalv1alpha1.Server{
 			Name: fmt.Sprintf("%s-system-0", bmc.Name),
+			Spec: metalv1alpha1.ServerSpec{
+				SystemUUID: "38947555-7742-3448-3784-823347823834",
+				SystemURI:  "/redfish/v1/Systems/437XR1138R2",
+				BMCRef:     &v1.LocalObjectReference{Name: bmc.Name},
+			},
 		}
+		Expect(k8sClient.Create(ctx, server)).To(Succeed())
 		Eventually(Object(server)).Should(SatisfyAll(
 			HaveField("Finalizers", ContainElement(ServerFinalizer)),
 			HaveField("OwnerReferences", BeEmpty()),

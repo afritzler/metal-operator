@@ -11,7 +11,7 @@ and flexibility, enabling seamless integration with various boot mechanisms and 
 flowchart LR
     BMCReconciler -- Manages --> BMC
     BMCReconciler -- Uses --> BMCSecret
-    BMCReconciler -- Discovers Servers --> Server
+    ExternalOrchestrator -- Creates --> Server
 
     ServerReconciler -- Manages state/Power --> Server
     ServerReconciler -- Waits for --> ServerBootConfiguration
@@ -30,7 +30,7 @@ flowchart LR
 
     class BMCReconciler,ServerReconciler,ServerClaimReconciler operator;
     class BMC,BMCSecret,Server,ServerClaim,ServerBootConfiguration crd;
-    class BootOperator external;
+    class BootOperator,ExternalOrchestrator external;
 ```
 
 ## Key Components
@@ -45,7 +45,7 @@ flowchart LR
 
 ### 2. Controllers
 
-- **BMCReconciler**: Manages `BMC` resources by connecting to BMC devices using credentials from `BMCSecret`. It retrieves hardware information, updates the BMC status, and detects managed servers, creating `Server` resources for them.
+- **BMCReconciler**: Manages `BMC` resources by connecting to BMC devices using credentials from `BMCSecret`. It retrieves hardware information and updates the BMC status.
 
 - **ServerReconciler**: Manages `Server` resources and their lifecycle states. It interacts with BMCs to collect hardware information, updating the server's status. It handles power management and transitions servers through various states (e.g., Available, Reserved).
 
@@ -56,11 +56,12 @@ flowchart LR
 
 ## Workflow Summary
 
-1. **BMC Discovery and Initialization**:
+1. **BMC Initialization**:
     - Users create `BMC` and `BMCSecret` resources, with inline network access configured through `BMC.spec.access`.
-    - The **BMCReconciler** connects to BMCs, gathers hardware details, and creates `Server` resources for each managed server.
+    - The **BMCReconciler** connects to BMCs, gathers hardware details, and updates the BMC status.
 
-2. **Server Initialization**:
+2. **Server Registration and Initialization**:
+    - An external orchestrator creates `Server` resources with either a BMC reference (`spec.bmcRef`) or inline BMC access (`spec.bmc`).
     - The **ServerReconciler** collects hardware information via the BMC, updates the `Server` status, and transitions the server directly to the **Available** state, ready to be claimed. It powers the server off when it is idle.
 
 3. **Server Reservation and Boot Configuration**:

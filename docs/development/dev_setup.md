@@ -58,8 +58,8 @@ This `Makefile` directive will:
 - install cert-manager
 - install [boot-operator](https://github.com/ironcore-dev/boot-operator) to reconcile the `ServerBootConfiguration` CRD
 - start the `metal-operator` controller and Redfish mock server as a sidecar container
-- a `BMC` with inline access and a `BMCSecret` are created to point to the Redfish mock server
-- this results in `Server` resources being created and reconciled by the `metal-operator`
+- create a `BMC` with inline access and a `BMCSecret` that point to the Redfish mock server
+- create a `Server` that references the `BMC`, which the `ServerReconciler` then reconciles
 
 ```shell
 ‹kind-metal› kubectl get server
@@ -173,14 +173,31 @@ Start the environment:
 make tilt-up
 ```
 
-Once the manager is running, apply the `BMCSecret` to the local Kind cluster (it is not part of the kustomize config and must be applied manually):
+Create a `Server` that references the BMC. Your external inventory or discovery process must provide the system UUID
+and Redfish system URI. Save this as `server-<node-name>.yaml`:
+
+```yaml
+apiVersion: metal.ironcore.dev/v1alpha1
+kind: Server
+metadata:
+  name: <node-name>-system-0
+spec:
+  systemUUID: <system-uuid>
+  systemURI: <redfish-system-uri>
+  bmcRef:
+    name: <node-name>
+```
+
+Once the manager is running, apply the `BMCSecret` and `Server` to the local Kind cluster. They are not part of the
+kustomize config and must be applied manually:
 
 ```shell
 # Run against the local Kind cluster
 kubectl apply -f bmcsecret-<node-name>.yaml
+kubectl apply -f server-<node-name>.yaml
 ```
 
-The metal-operator will pick up the `BMC` resource, connect to the remote hardware, and create a matching `Server` resource. Watch the resources come up:
+The metal-operator will reconcile both resources. Watch them come up:
 
 ```shell
 kubectl get bmc -w

@@ -34,3 +34,19 @@ spec:
   consoleProtocol:
     name: SSH
     port: 22
+---
+apiVersion: metal.ironcore.dev/v1alpha1
+kind: Server
+metadata:
+  labels:
+    app.kubernetes.io/name: server
+    app.kubernetes.io/instance: server-sample
+    app.kubernetes.io/part-of: metal-operator
+    app.kubernetes.io/managed-by: kustomize
+    app.kubernetes.io/created-by: metal-operator
+  name: bmc-sample-system-0
+spec:
+  systemUUID: "38947555-7742-3448-3784-823347823834"
+  systemURI: "/redfish/v1/Systems/437XR1138R2"
+  bmcRef:
+    name: bmc-sample

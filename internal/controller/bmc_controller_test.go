@@ -6,7 +6,6 @@ package controller
 import (
 	"context"
 	"fmt"
-	"maps"
 	"sync"
 	"time"
 
@@ -44,72 +43,7 @@ var _ = Describe("BMC Controller", func() {
 
 		By("Creating a BMC resource")
 		bmc := &metalv1alpha1.BMC{
-			GenerateName: "test-bmc-",
-			Labels:       bmcLabels,
-			Spec: metalv1alpha1.BMCSpec{
-				Endpoint: &metalv1alpha1.InlineEndpoint{
-					IP:         metalv1alpha1.MustParseIP(MockServerIP),
-					MACAddress: "23:11:8A:33:CF:EA",
-				},
-				Protocol: metalv1alpha1.Protocol{
-					Name: metalv1alpha1.ProtocolRedfishLocal,
-					Port: MockServerPort,
-				},
-				BMCSecretRef: v1.LocalObjectReference{
-					Name: bmcSecret.Name,
-				},
-			},
-		}
-		Expect(k8sClient.Create(ctx, bmc)).To(Succeed())
-
-		Eventually(Object(bmc)).Should(SatisfyAll(
-			HaveField("Status.IP", metalv1alpha1.MustParseIP(MockServerIP)),
-			HaveField("Status.MACAddress", "23:11:8A:33:CF:EA"),
-			HaveField("Status.Manufacturer", "Contoso"),
-			HaveField("Status.Model", "Joo Janta 200"),
-			HaveField("Status.State", metalv1alpha1.BMCStateEnabled),
-			HaveField("Status.PowerState", metalv1alpha1.OnPowerState),
-			HaveField("Status.FirmwareVersion", "1.45.455b66-rev4"),
-		))
-
-		By("Ensuring that the Server resource has been created")
-		server := &metalv1alpha1.Server{
-			Name: bmcutils.GetServerNameFromBMCandIndex(0, bmc),
-		}
-		Eventually(Object(server)).Should(SatisfyAll(
-			HaveField("OwnerReferences", BeEmpty()),
-			HaveField("ObjectMeta.Labels", bmcLabels),
-			HaveField("Spec.SystemUUID", "38947555-7742-3448-3784-823347823834"),
-			HaveField("Spec.SystemURI", "/redfish/v1/Systems/437XR1138R2"),
-			HaveField("Spec.BMCRef.Name", bmc.Name),
-		))
-
-		// cleanup
-		Expect(k8sClient.Delete(ctx, bmc)).To(Succeed())
-		Expect(k8sClient.Delete(ctx, bmcSecret)).To(Succeed())
-		Expect(k8sClient.Delete(ctx, server)).To(Succeed())
-		Eventually(Get(bmc)).Should(Satisfy(apierrors.IsNotFound))
-		Eventually(Get(server)).Should(Satisfy(apierrors.IsNotFound))
-	})
-
-	It("should successfully reconcile a BMC resource and patch on BMC label changes", func(ctx SpecContext) {
-		By("Creating a BMCSecret")
-		bmcSecret := &metalv1alpha1.BMCSecret{
 			GenerateName: "test-",
-			Data: map[string][]byte{
-				metalv1alpha1.BMCSecretUsernameKeyName: []byte("foo"),
-				metalv1alpha1.BMCSecretPasswordKeyName: []byte("bar"),
-			},
-		}
-		Expect(k8sClient.Create(ctx, bmcSecret)).To(Succeed())
-
-		bmcLabels := map[string]string{
-			"foo": "bar",
-		}
-
-		By("Creating a BMC resource")
-		bmc := &metalv1alpha1.BMC{
-			GenerateName: "test-bmc-",
 			Labels:       bmcLabels,
 			Spec: metalv1alpha1.BMCSpec{
 				Endpoint: &metalv1alpha1.InlineEndpoint{
@@ -137,38 +71,15 @@ var _ = Describe("BMC Controller", func() {
 			HaveField("Status.FirmwareVersion", "1.45.455b66-rev4"),
 		))
 
-		By("Ensuring that the Server resource has been created")
-		server := &metalv1alpha1.Server{
-			Name: bmcutils.GetServerNameFromBMCandIndex(0, bmc),
-		}
-		Eventually(Object(server)).Should(SatisfyAll(
-			HaveField("OwnerReferences", BeEmpty()),
-			HaveField("ObjectMeta.Labels", bmcLabels),
-			HaveField("Spec.SystemUUID", "38947555-7742-3448-3784-823347823834"),
-			HaveField("Spec.SystemURI", "/redfish/v1/Systems/437XR1138R2"),
-			HaveField("Spec.BMCRef.Name", bmc.Name),
-		))
-
-		By("Updating BMC labels")
-		bmcLabels["foo"] = "baz"
-
-		Eventually(Update(bmc, func() {
-			maps.Copy(bmc.Labels, bmcLabels)
-		})).Should(Succeed())
-
-		By("Ensuring that the Server resource has been updated")
-		Eventually(Object(server)).Should(SatisfyAll(
-			HaveField("ObjectMeta.Labels", bmcLabels),
-		))
+		By("Ensuring that no Server resources have been created")
+		Consistently(ObjectList(&metalv1alpha1.ServerList{})).Should(HaveField("Items", BeEmpty()))
 
 		// cleanup
 		Expect(k8sClient.Delete(ctx, bmc)).To(Succeed())
 		Expect(k8sClient.Delete(ctx, bmcSecret)).To(Succeed())
-		Expect(k8sClient.Delete(ctx, server)).To(Succeed())
 		Eventually(Get(bmc)).Should(Satisfy(apierrors.IsNotFound))
-		Eventually(Get(server)).Should(Satisfy(apierrors.IsNotFound))
+		Eventually(Get(bmcSecret)).Should(Satisfy(apierrors.IsNotFound))
 	})
-
 })
 
 var _ = Describe("BMC Validation", func() {
@@ -187,7 +98,7 @@ var _ = Describe("BMC Validation", func() {
 
 	It("should admit if the BMC has inline access information", func(ctx SpecContext) {
 		bmc := &metalv1alpha1.BMC{
-			GenerateName: "test-bmc-",
+			GenerateName: "test-",
 			Spec: metalv1alpha1.BMCSpec{
 				Endpoint: &metalv1alpha1.InlineEndpoint{
 					IP:         metalv1alpha1.MustParseIP(MockServerIP),
@@ -278,16 +189,12 @@ var _ = Describe("BMC Reset", func() {
 		Eventually(Object(bmc)).Should(SatisfyAll(
 			HaveField("Annotations", Not(HaveKey(metalv1alpha1.OperationAnnotation))),
 		))
-		server := &metalv1alpha1.Server{
-			Name: bmcutils.GetServerNameFromBMCandIndex(0, bmc),
-		}
-		Eventually(Get(server)).Should(Succeed())
+
 		// cleanup
 		Expect(k8sClient.Delete(ctx, bmc)).To(Succeed())
 		Expect(k8sClient.Delete(ctx, bmcSecret)).To(Succeed())
-		Expect(k8sClient.Delete(ctx, server)).To(Succeed())
 		Eventually(Get(bmc)).Should(Satisfy(apierrors.IsNotFound))
-		Eventually(Get(server)).Should(Satisfy(apierrors.IsNotFound))
+		Eventually(Get(bmcSecret)).Should(Satisfy(apierrors.IsNotFound))
 	})
 })
 
@@ -390,17 +297,12 @@ var _ = Describe("BMC Conditions", func() {
 				),
 			)),
 		)
-		server := &metalv1alpha1.Server{
-			Name: bmcutils.GetServerNameFromBMCandIndex(0, bmc),
-		}
-		Eventually(Get(server)).Should(Succeed())
 
 		// cleanup
 		Expect(k8sClient.Delete(ctx, bmc)).To(Succeed())
 		Expect(k8sClient.Delete(ctx, bmcSecret)).To(Succeed())
-		Expect(k8sClient.Delete(ctx, server)).To(Succeed())
 		Eventually(Get(bmc)).Should(Satisfy(apierrors.IsNotFound))
-		Eventually(Get(server)).Should(Satisfy(apierrors.IsNotFound))
+		Eventually(Get(bmcSecret)).Should(Satisfy(apierrors.IsNotFound))
 	})
 })
 
@@ -509,10 +411,10 @@ var _ = Describe("BMC SSH Reset", func() {
 		Eventually(Object(bmc)).Should(HaveField("Status.LastResetTime", Not(BeNil())))
 
 		mockServers[0].SetUnavailable(false)
-		server := &metalv1alpha1.Server{Name: bmcutils.GetServerNameFromBMCandIndex(0, bmc)}
 		Expect(k8sClient.Delete(ctx, bmc)).To(Succeed())
 		Expect(k8sClient.Delete(ctx, bmcSecret)).To(Succeed())
-		_ = k8sClient.Delete(ctx, server)
+		Eventually(Get(bmc)).Should(Satisfy(apierrors.IsNotFound))
+		Eventually(Get(bmcSecret)).Should(Satisfy(apierrors.IsNotFound))
 	})
 
 	It("Should handle SSH reset connection failure gracefully", func(ctx SpecContext) {
@@ -548,10 +450,10 @@ var _ = Describe("BMC SSH Reset", func() {
 		))))
 
 		mockServers[0].SetUnavailable(false)
-		server := &metalv1alpha1.Server{Name: bmcutils.GetServerNameFromBMCandIndex(0, bmc)}
 		Expect(k8sClient.Delete(ctx, bmc)).To(Succeed())
 		Expect(k8sClient.Delete(ctx, bmcSecret)).To(Succeed())
-		_ = k8sClient.Delete(ctx, server)
+		Eventually(Get(bmc)).Should(Satisfy(apierrors.IsNotFound))
+		Eventually(Get(bmcSecret)).Should(Satisfy(apierrors.IsNotFound))
 	})
 
 	It("Should not trigger duplicate SSH resets during wait period", func(ctx SpecContext) {
@@ -604,9 +506,9 @@ var _ = Describe("BMC SSH Reset", func() {
 		mu.Unlock()
 
 		mockServers[0].SetUnavailable(false)
-		server := &metalv1alpha1.Server{Name: bmcutils.GetServerNameFromBMCandIndex(0, bmc)}
 		Expect(k8sClient.Delete(ctx, bmc)).To(Succeed())
 		Expect(k8sClient.Delete(ctx, bmcSecret)).To(Succeed())
-		_ = k8sClient.Delete(ctx, server)
+		Eventually(Get(bmc)).Should(Satisfy(apierrors.IsNotFound))
+		Eventually(Get(bmcSecret)).Should(Satisfy(apierrors.IsNotFound))
 	})
 })

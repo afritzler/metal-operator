@@ -53,9 +53,11 @@ Concretely:
 - Scheduling only considers `Server`s owned by the same instance as the
   claim; a `ServerClaim` can never bind a server owned by another instance.
 - Controllers stamp the watch-filter label onto child resources they create
-  (`ServerClaim` → `ServerBootConfiguration`, `BMC` → `Server`,
-  `BMCUser` → `BMCSecret`), so children stay visible to the same
-  instance as their parent.
+  (`ServerClaim` → `ServerBootConfiguration` and `BMCUser` → `BMCSecret`),
+  so children stay visible to the same instance as their parent.
+- External orchestrators must label the resources they create. A `Server`
+  referencing a labeled `BMC` must carry the same watch-filter label so the
+  owning instance can resolve `Server.spec.bmcRef`.
 
 ## Deploying multiple instances
 

@@ -2,15 +2,15 @@
 
 **Welcome to the Metal-Operator Documentation!**
 
-The `metal-operator` is a Kubernetes-native operator, part of the IronCore open-source project, designed for robust bare metal infrastructure management. By leveraging Baseboard Management Controllers (BMCs) and the Redfish API, `metal-operator` enables streamlined and automated server discovery, provisioning, and lifecycle management. Using the Kubernetes Controller pattern, `metal-operator` provides a CRD-based operational model that standardizes bare metal management across different hardware environments. Integration with vendor-specific tooling is also possible for enhanced functionality when needed.
+The `metal-operator` is a Kubernetes-native operator, part of the IronCore open-source project, designed for robust bare metal infrastructure management. By leveraging Baseboard Management Controllers (BMCs) and the Redfish API, `metal-operator` enables streamlined and automated server provisioning and lifecycle management. Using the Kubernetes Controller pattern, `metal-operator` provides a CRD-based operational model that standardizes bare metal management across different hardware environments. Integration with vendor-specific tooling is also possible for enhanced functionality when needed.
 
 ---
 
 ## Key Features
 
-### 1. **Discover and Onboard Bare Metal Servers**
-- Automatically detect and register bare metal servers through BMCs and the Redfish API.
-- Efficiently gather hardware specs, network configurations, and initial health checks directly from BMC interfaces.
+### 1. **Integrate with Bare Metal BMCs**
+- Monitor BMC state and let `Server` resources reference connection details through `spec.bmcRef`.
+- Gather hardware specifications and health information through BMC interfaces.
 
 ### 2. **Provision Software on Bare Metal Servers**
 - Deploy and configure software on registered servers using BMC interactions and standardized provisioning workflows.
@@ -41,7 +41,7 @@ The `metal-operator` relies on **BMCs and the Redfish API** to handle bare metal
 
 ### [Architecture Overview](architecture.md)
 
-1. **Discovery**: Register new bare metal servers through BMCs and Redfish API, creating CRDs for streamlined management.
+1. **Registration**: External orchestrators create `Server` custom resources with either a BMC reference (`spec.bmcRef`) or inline BMC access (`spec.bmc`).
 2. **Provisioning**: Apply software images and configurations using Redfish API, based on templates or custom configurations.
 3. **Operations**: Execute BIOS, firmware updates, and other maintenance tasks through standardized workflows.
 4. **Decommissioning**: Safely remove or maintain servers using Redfish and BMC controls, marking them for reuse or retirement as needed.

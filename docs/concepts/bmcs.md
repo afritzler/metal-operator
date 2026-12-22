@@ -1,9 +1,8 @@
 # BMCs
 
-The BMC Custom Resource Definition (CRD) represents a Baseboard Management Controller. 
-It is designed to manage and monitor the state of BMC devices and the systems (servers) they control. The primary 
-purpose of the BMC resource is to reconcile the BMC state and detect all systems it manages by creating the 
-corresponding [`Server`](servers.md) resources.
+The BMC Custom Resource Definition (CRD) represents a Baseboard Management Controller.
+It manages and monitors the state of BMC devices. An external orchestrator creates [`Server`](servers.md) resources.
+A Server can reference a BMC through `spec.bmcRef` or configure BMC access directly through `spec.bmc`.
 
 ## Example BMC Resources
 
@@ -37,7 +36,7 @@ spec:
 The BMC CRD is essential for managing and monitoring BMC devices. It is used to:
 
 - **Reconcile BMC State**: Continuously monitor the BMC's status and update its state.
-- **Detect Managed Systems**: Identify all systems (servers) managed by the BMC and create corresponding [`Server`](servers.md) resources.
+- **Provide BMC Access**: Supply connection and credential information that [`Server`](servers.md) resources can reference.
 - **Automate Hardware Management**: Enable automated power control, firmware updates, and health monitoring of physical servers through the BMC.
 
 ## Reconciliation Process
@@ -52,11 +51,5 @@ power state.
 
 3. **Update BMCStatus**: Populates the `status` field of the BMC resource with the retrieved information.
 
-4. **Detect Managed Systems**: Identifies all systems (servers) that the BMC manages. During detection, systems are 
-filtered to exclude non-bootable entries: any system that does not report a `BootSourceOverrideTarget` in its Redfish 
-Boot configuration is considered non-bootable and is skipped. This filters out auxiliary system entries (e.g. virtual 
-or management subsystems) that appear in the Redfish system collection but do not represent physical servers capable 
-of booting an operating system.
-
-5. **Create Server Resources**: For each detected system, the `BMCReconciler` creates a corresponding [`Server`](servers.md)
-resource to represent the physical server.
+An external orchestrator creates and owns `Server` resources. The `BMCReconciler` does not create, update, or delete
+them.
